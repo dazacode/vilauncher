@@ -128,8 +128,6 @@ impl Project {
 #[serde(default)]
 pub(crate) struct Saved {
     game_dir: String,
-    /// Optional HTTP proxy for network access, applied when the launcher starts.
-    proxy_url: String,
     /// "8 GB graphics card fix": smaller textures and a grey stand-in for missing ones.
     fix_8gb: bool,
     /// "Brighter shadows": a constant ambient light where ray tracing does not run.
@@ -1994,13 +1992,6 @@ impl App {
     }
 
     pub(crate) fn new(ctx: Ctx, mut saved: Saved) -> App {
-        // Configure before any updater or project-list request starts. A changed proxy
-        // is picked up on the next launch, so active jobs keep one network route.
-        if valid_proxy(&saved.proxy_url) {
-            for key in ["ALL_PROXY", "all_proxy", "HTTPS_PROXY", "https_proxy", "HTTP_PROXY", "http_proxy"] {
-                std::env::set_var(key, &saved.proxy_url);
-            }
-        }
         crate::controller_keys::configure(saved.controller_keys_on, &saved.controller_key_bindings);
         if saved.render_scale <= 0.0 {
             saved.render_scale = 0.5;
