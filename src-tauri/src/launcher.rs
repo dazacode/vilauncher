@@ -2372,6 +2372,9 @@ fn install(
     updating: bool,
     l: &mut Launch,
 ) -> Result<(), String> {
+    if updating {
+        backup_before_port_change(job, ctx, p, "update")?;
+    }
     let ws = workspace();
     std::fs::create_dir_all(ws.join("repos"))
         .map_err(|e| format!("cannot make {}: {e}", ws.display()))?;
@@ -2601,9 +2604,38 @@ fn build_project(
     Ok(())
 }
 
-/// Deletes `p`'s download and build (and its shader cache); its saves stay.
+/// Protect the active managed save before an update or rollback.
+fn backup_before_port_change(
+    job: &Arc<Mutex<Job>>,
+    ctx: &Ctx,
+    p: &Project,
+    operation: &str,
+) -> Result<(), String> {
+    if p.runs_standalone() {
+        job.lock().unwrap().log.push(
+            "Standalone program: save location unknown; back up its saves manually.".into(),
+        );
+        return Ok(());
+    }
+    let data = project_data(&p.repo);
+    if shared_saves().is_some() && !data.is_dir() {
+        return Err("Save backup failed: the shared saves folder is unavailable.".into());
+    }
+    job.lock().unwrap().log.push("Checking active save before changing the build.".into());
+    ctx.request_repaint();
+    let line = match saves::before_change(&workspace(), &data, operation) {
+        Ok(Some(path)) => format!("Verified save checkpoint: {}", path.display()),
+        Ok(None) => "No active save files to back up.".into(),
+        Err(error) => return Err(format!("Stopped before changing build: save backup failed: {error}")),
+    };
+    job.lock().unwrap().log.push(line);
+    ctx.request_repaint();
+    Ok(())
+}
+
 /// Swaps the installed build with the previous one (the one before the last update).
 fn rollback(job: &Arc<Mutex<Job>>, ctx: &Ctx, p: &Project) -> Result<(), String> {
+    backup_before_port_change(job, ctx, p, "rollback")?;
     stage(job, ctx, msg_str!("Restoring the previous build"));
     previous::swap(&previous_dir(&p.repo), &built_file(&p.repo))
 }

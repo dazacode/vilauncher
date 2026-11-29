@@ -185,3 +185,7 @@ The full text is in [LEGAL.md](LEGAL.md). The app shows it on first start and as
 ## License
 
 GPL-3.0-or-later. See [LICENSE](LICENSE). Third-party components keep their own licenses.
+
+### Save protection before build changes
+
+Updates and rollbacks of managed game builds first make a verified checkpoint of the active save (including a configured shared saves folder). The backup appears in Favourites in the save picker. A failed backup stops the build change. No save is restored automatically and no checkpoint is deleted automatically. Standalone programs have unknown save layouts; back those up manually. Close any game running outside VILauncher before changing builds.
