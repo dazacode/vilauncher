@@ -91,6 +91,10 @@ pub(crate) enum Action {
     SetControllerKeys {
         on: bool,
     },
+    /// Turns the PS4/PS5 controller bridge on or off (pad_bridge.rs); applies at the next Play.
+    SetPsPads {
+        on: bool,
+    },
     /// Gives a controller control another key; `key` None goes back to the layer's own.
     SetControllerKey {
         control: String,
@@ -535,6 +539,11 @@ impl App {
             Action::SetControllerKeys { on } => {
                 self.saved.controller_keys_on = on;
                 crate::controller_keys::configure(on, &self.saved.controller_key_bindings);
+                Value::Null
+            }
+            Action::SetPsPads { on } => {
+                self.saved.ps_pads_off = !on;
+                crate::pad_bridge::configure(on);
                 Value::Null
             }
             Action::SetControllerKey { control, key } => {

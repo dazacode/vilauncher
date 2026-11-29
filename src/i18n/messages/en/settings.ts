@@ -134,6 +134,12 @@ export default {
     access: "Let AI agents help with builds",
     hint: "Off by default. Agents can read logs and, when you confirm, apply patches. See the README section 'Agent tools'.",
   },
+  psPads: {
+    title: "PS4 and PS5 controllers",
+    description: "DualShock 4, DualSense and DualSense Edge play as Xbox controllers in every project, over USB or Bluetooth, with analog sticks and triggers and rumble. No Steam Input or DS4Windows needed.",
+    on: "Use PS4 and PS5 controllers",
+    onHint: "On by default. At each Play the launcher puts its own xinput1_4.dll beside the project's program; turned off, Play takes it away. A project's own xinput1_4.dll is never replaced.",
+  },
   controllerKeys: {
     title: "Controller keys",
     description: "VIctory reads a controller from the keyboard when no controller is plugged in. Give any of its controls another key here.",

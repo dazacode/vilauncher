@@ -58,6 +58,7 @@ const state = {
   skipUpdateWarning: false,
   agentAccess: false,
   controllerKeysOn: false,
+  psPadsOn: true,
   controllerBindings: {} as Record<string, number>,
   // VIctory-NVIDIA's mods folder, by name there: "x.dll" on, "x.dll.off" off (?mods=0: empty).
   mods: (params.get("mods") === "0"
@@ -195,6 +196,7 @@ function snapshot(): Snapshot {
                 .sort((a, b) => a.file.localeCompare(b.file) || Number(b.on) - Number(a.on)),
               bindings: true,
             },
+      ps_pads: { on: state.psPadsOn, available: platform === "windows" },
       acknowledged: state.acknowledged,
       language: state.language,
     },
@@ -402,6 +404,9 @@ async function act(a: Action): Promise<unknown> {
       break
     case "set_controller_keys":
       state.controllerKeysOn = a.on
+      break
+    case "set_ps_pads":
+      state.psPadsOn = a.on
       break
     case "set_controller_key": {
       const control = CONTROLLER_CONTROLS.find((c) => c.id === a.control)

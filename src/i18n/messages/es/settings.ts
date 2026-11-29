@@ -136,6 +136,12 @@ export default {
     access: "Permitir que agentes IA ayuden con las compilaciones",
     hint: "Desactivado por defecto. Los agentes pueden leer registros y, cuando confirmes, aplicar parches. Consulta la sección 'Agent tools' del README.",
   },
+  psPads: {
+    title: "Mandos de PS4 y PS5",
+    description: "DualShock 4, DualSense y DualSense Edge funcionan como mandos de Xbox en todos los proyectos, por USB o Bluetooth, con sticks y gatillos analógicos y vibración. Sin Steam Input ni DS4Windows.",
+    on: "Usar mandos de PS4 y PS5",
+    onHint: "Activado por defecto. En cada Jugar, el launcher pone su propio xinput1_4.dll junto al programa del proyecto; si lo desactivas, Jugar lo quita. Nunca se reemplaza un xinput1_4.dll propio del proyecto.",
+  },
   controllerKeys: {
     title: "Teclas de mando",
     description: "VIctory lee un mando desde el teclado cuando no hay ningún mando conectado. Asigna aquí otra tecla a cualquiera de sus controles.",
