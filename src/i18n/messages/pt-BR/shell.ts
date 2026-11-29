@@ -69,5 +69,7 @@ export default {
     downloading: "Baixando {tag}",
     ready: "{tag} está pronta",
     restart: "Reiniciar agora",
+    failed: "Não foi possível atualizar para {tag}",
+    page: "Página de download",
   },
 } satisfies Translation<typeof en>
