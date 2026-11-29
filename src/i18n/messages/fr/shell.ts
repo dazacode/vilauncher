@@ -7,6 +7,7 @@ export default {
   nav: {
     label: "Pages",
     library: "Bibliothèque",
+    repositories: "Dépôts",
     settings: "Paramètres",
   },
   search: "Rechercher dans la bibliothèque",

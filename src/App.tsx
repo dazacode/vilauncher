@@ -1,4 +1,4 @@
-import { useEffect } from "react"
+import { useEffect, useRef } from "react"
 import { Toaster } from "sonner"
 import { Sidebar } from "@/components/shell/sidebar"
 import { WindowControls } from "@/components/shell/window-controls"
@@ -7,7 +7,9 @@ import { Dialogs } from "@/features/dialogs/dialogs"
 import { useT } from "@/i18n"
 import { LibrarySkeleton, LibraryView } from "@/features/library/library-view"
 import { SettingsView } from "@/features/settings/settings-view"
+import { RepositoryManagerView } from "@/features/repositories/repository-manager-view"
 import { act, getBackend, platformName } from "@/lib/api"
+import { launcherAutoCheckEnabled } from "@/lib/launcher-update-preference"
 import { scheduleRefresh, useStore } from "@/lib/store"
 
 export function App() {
@@ -16,6 +18,7 @@ export function App() {
   const ready = useStore((s) => s.snap !== null)
   const mac = (useStore((s) => s.snap?.brand.platform) ?? platformName()) === "macos"
   const view = useStore((s) => s.view)
+  const autoCheckStarted = useRef(false)
   useEffect(() => {
     let off: (() => void) | undefined
     void getBackend().then(async (b) => {
@@ -26,6 +29,11 @@ export function App() {
     })
     return () => off?.()
   }, [])
+  useEffect(() => {
+    if (!ready || autoCheckStarted.current) return
+    autoCheckStarted.current = true
+    if (launcherAutoCheckEnabled()) void act({ type: "check_update" })
+  }, [ready])
   return (
     <TooltipProvider>
       <div className="flex h-full">
@@ -38,7 +46,7 @@ export function App() {
           <div data-tauri-drag-region="deep" className="drag absolute inset-x-0 top-0 z-30 flex h-10 justify-end">
             {!mac && <WindowControls />}
           </div>
-          {!ready ? view === "library" && <LibrarySkeleton /> : view === "library" ? <LibraryView /> : <SettingsView />}
+          {!ready ? view === "library" && <LibrarySkeleton /> : view === "library" ? <LibraryView /> : view === "repositories" ? <RepositoryManagerView /> : <SettingsView />}
         </main>
       </div>
       <Dialogs />

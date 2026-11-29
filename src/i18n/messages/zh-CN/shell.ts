@@ -7,6 +7,7 @@ export default {
   nav: {
     label: "页面",
     library: "项目库",
+    repositories: "代码仓库",
     settings: "设置",
   },
   search: "搜索项目库",

@@ -429,3 +429,36 @@ export type Action =
   | { type: "clear_previous"; repo: string }
   | { type: "set_language"; language: string | null }
   | { type: "set_system_languages"; languages: string[] }
+
+export interface ManagedRepository {
+  id: string
+  name: string
+  path: string
+  remote: string
+  url: string
+  branch: string
+  upstream: string
+  localCommit: string
+  remoteCommit: string
+  ahead: number
+  behind: number
+  dirty: boolean
+  status: string
+  lastUpdate: number | null
+}
+
+export interface RepositoryHistoryEntry {
+  id: string
+  repository: string
+  timestamp: number
+  oldCommit: string
+  newCommit: string
+  commits: number
+  result: string
+  message: string | null
+}
+
+export interface RepositorySnapshot {
+  repositories: ManagedRepository[]
+  history: RepositoryHistoryEntry[]
+}

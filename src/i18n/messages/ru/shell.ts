@@ -7,6 +7,7 @@ export default {
   nav: {
     label: "Страницы",
     library: "Библиотека",
+    repositories: "Репозитории",
     settings: "Настройки",
   },
   search: "Поиск по библиотеке",

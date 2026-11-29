@@ -1,4 +1,4 @@
-import { BadgeCheck, LayoutGrid, Plus, Search, Settings2, SlidersHorizontal } from "lucide-react"
+import { BadgeCheck, GitFork, LayoutGrid, Plus, Search, Settings2, SlidersHorizontal } from "lucide-react"
 import { motion } from "motion/react"
 import { memo, useCallback, useEffect, useId, useMemo, useRef, useState } from "react"
 import { Popover } from "radix-ui"
@@ -93,12 +93,13 @@ export function Sidebar() {
   }
 
   return (
-    <aside className="flex w-[264px] shrink-0 flex-col border-r border-line bg-sidebar">
+    <aside style={{ width: "var(--appearance-sidebar-width, 264px)" }} className="flex w-[264px] shrink-0 flex-col border-r border-line bg-sidebar">
       <div data-tauri-drag-region="deep" className={cn("drag flex shrink-0 items-center px-4", mac ? "h-[78px] items-end pb-3" : "h-12")}>
         <Brand />
       </div>
       <nav className="space-y-1 px-2 pt-1" aria-label={t("shell.nav.label")}>
         <NavItem icon={<LayoutGrid />} label={t("shell.nav.library")} active={view === "library"} onClick={() => setView("library")} />
+        <NavItem icon={<GitFork />} label={t("shell.nav.repositories")} active={view === "repositories"} onClick={() => setView("repositories")} />
         <NavItem icon={<Settings2 />} label={t("shell.nav.settings")} active={view === "settings"} onClick={() => setView("settings")} />
       </nav>
       <div className="flex items-center gap-1.5 px-2 pt-4">

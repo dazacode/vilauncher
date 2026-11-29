@@ -1,7 +1,6 @@
 import { Fragment, useCallback, useEffect, useState } from "react"
 import { ExternalLink, FolderOpen, RefreshCw, Search } from "lucide-react"
 import { Button } from "@/components/ui/button"
-import { Segmented } from "@/components/ui/segmented"
 import { Group, Row } from "@/components/ui/group"
 import { Input, Textarea } from "@/components/ui/input"
 import { Spinner } from "@/components/ui/spinner"
@@ -14,7 +13,8 @@ import { ResponsibilityDialog } from "@/features/shared/responsibility"
 import { formatBytes, formatList, Trans, useT } from "@/i18n"
 import { openUrl, pickFile, pickFolder } from "@/lib/api"
 import { useDraft } from "@/lib/hooks"
-import { pawsUnlocked, setTheme, THEMES, type Theme, themeLabel, useTheme } from "@/lib/theme"
+import { AppearanceStudio } from "@/features/settings/appearance-studio"
+import { launcherAutoCheckEnabled, setLauncherAutoCheckEnabled } from "@/lib/launcher-update-preference"
 import { run, useStore } from "@/lib/store"
 import type { StorageView } from "@/lib/types"
 
@@ -24,12 +24,8 @@ export function SettingsView() {
   const screenshot = useStore((s) => s.screenshot)
   const setScreenshot = useStore((s) => s.setScreenshot)
   const s = snap.settings
-  const theme = useTheme()
-  const looks = [
-    ...THEMES.map((look) => ({ value: look.id as string, label: themeLabel(look.id) })),
-    ...(pawsUnlocked() || theme === "paws" ? [{ value: "paws", label: themeLabel("paws") }] : []),
-  ]
   const [askAgents, setAskAgents] = useState(false)
+  const [autoCheck, setAutoCheck] = useState(launcherAutoCheckEnabled())
   // Turning agents on needs the warning once; the switch only moves after Continue.
   const turnOnAgents = () =>
     s.acknowledged.includes("agent-access") ? void run({ type: "set_agent_access", enabled: true }) : setAskAgents(true)
@@ -43,16 +39,15 @@ export function SettingsView() {
   return (
     <div className="h-full overflow-y-auto">
       <div data-tauri-drag-region="deep" className="drag h-12" />
-      <div className="mx-auto max-w-[760px] space-y-10 px-10 pb-16">
+      <div className="mx-auto max-w-[760px] space-y-10 px-5 pb-16 sm:px-10">
         <header>
           <h1 className="font-display text-page font-bold tracking-[-0.02em] text-fg">{t("settings.title")}</h1>
           <p className="mt-1 text-body text-fg-3">{snap.brand.name} {snap.version}</p>
         </header>
 
-        <Group title={t("settings.appearance.title")} description={t("settings.appearance.description")}>
-          <Row label={t("settings.appearance.look")} hint={t("settings.appearance.lookHint")}>
-            <Segmented label={t("settings.appearance.look")} size="sm" value={theme} options={looks} onChange={(v) => setTheme(v as Theme)} />
-          </Row>
+        <AppearanceStudio />
+
+        <Group title={t("settings.appearance.title")}>
           <LanguageRow />
         </Group>
 
@@ -238,6 +233,9 @@ export function SettingsView() {
               onCheckedChange={(v) => void run({ type: "set_update_warning", show: v })}
               aria-label={t("settings.updates.warn")}
             />
+          </Row>
+          <Row label={t("settings.updates.autoCheck")} hint={t("settings.updates.autoCheckHint")}>
+            <Switch checked={autoCheck} onCheckedChange={(value) => { setAutoCheck(value); setLauncherAutoCheckEnabled(value); if (value) void run({ type: "check_update" }) }} aria-label={t("settings.updates.autoCheck")} />
           </Row>
         </Group>
 

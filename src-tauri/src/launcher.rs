@@ -1963,7 +1963,6 @@ impl App {
         set_install_dir(&app.saved.install_dir);
         set_cache_dir(&app.saved.cache_dir);
         set_saves_dir(&app.saved.saves_dir);
-        app.updater.check(&ctx);
         app.refresh_projects(&ctx);
         let (system, system_ctx) = (app.system.clone(), ctx.clone());
         std::thread::spawn(move || {

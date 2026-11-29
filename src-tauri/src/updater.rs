@@ -10,9 +10,9 @@ use std::path::PathBuf;
 use std::sync::mpsc::{self, Receiver};
 use std::time::Duration;
 
-use crate::brand::{RELEASE_ASSET as ASSET, REPOSITORY};
+use crate::brand::{RELEASE_ASSET as ASSET, UPDATER_REPOSITORY, UPDATER_SOURCE_URL};
 
-pub const RELEASES: &str = "https://github.com/dazacode/vilauncher/releases";
+pub const RELEASES: &str = "https://github.com/Abidev3/vilauncher/releases";
 /// The largest download accepted: the portable exe on Windows, the app
 /// bundle's tarball on macOS.
 #[cfg(windows)]
@@ -135,7 +135,7 @@ fn check_release() -> Result<State, String> {
     if !cfg!(any(windows, target_os = "macos")) {
         return Ok(State::Current);
     }
-    let url = format!("https://api.github.com/repos/{REPOSITORY}/releases/latest");
+    let url = format!("https://api.github.com/repos/{UPDATER_REPOSITORY}/releases/latest");
     let response = agent()
         .get(&url)
         .set("Accept", "application/vnd.github+json")
@@ -178,7 +178,10 @@ fn download_release(release: &Release) -> Result<DownloadedUpdate, String> {
     if asset.size == 0 || asset.size > MAX_BYTES {
         return Err(msg_str!("The download size is outside the supported limit.").into());
     }
-    let url = format!("{RELEASES}/download/{}/{ASSET}", release.tag_name);
+    let url = format!(
+        "{UPDATER_SOURCE_URL}/releases/download/{}/{ASSET}",
+        release.tag_name
+    );
     let response = agent()
         .get(&url)
         .call()
@@ -467,9 +470,12 @@ fn matches_asset(bytes: &[u8], size: u64, sha256: &str) -> bool {
 fn release_links_follow_the_brand() {
     assert_eq!(
         RELEASES,
-        format!("https://github.com/{REPOSITORY}/releases")
+        format!("https://github.com/{UPDATER_REPOSITORY}/releases")
     );
-    assert_eq!(RELEASES, format!("{}/releases", crate::brand::SOURCE_URL));
+    assert_eq!(
+        RELEASES,
+        format!("{}/releases", crate::brand::UPDATER_SOURCE_URL)
+    );
 }
 
 #[cfg(test)]

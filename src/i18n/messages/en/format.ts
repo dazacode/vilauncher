@@ -30,6 +30,12 @@ export default {
   },
   /** The launcher's looks (THEMES in src/lib/theme.ts). */
   theme: {
+    "vice-city": "Vice City Neon",
+    "miami-sunset": "Miami Sunset",
+    midnight: "Midnight",
+    "ocean-blue": "Ocean Blue",
+    "purple-night": "Purple Night",
+    "minimal-dark": "Minimal Dark",
     dark: "Dark",
     light: "Light",
     calm: "Calm",

@@ -30,6 +30,12 @@ export default {
   },
   /** Темы оформления лаунчера (THEMES в src/lib/theme.ts). */
   theme: {
+    "vice-city": "Неон Vice City",
+    "miami-sunset": "Закат в Майами",
+    midnight: "Полночь",
+    "ocean-blue": "Океанская синева",
+    "purple-night": "Фиолетовая ночь",
+    "minimal-dark": "Минималистичная тёмная",
     dark: "Тёмная",
     light: "Светлая",
     calm: "Спокойная",

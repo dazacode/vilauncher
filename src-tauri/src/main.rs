@@ -26,6 +26,7 @@ mod platform;
 mod play_stats;
 mod previous;
 mod report;
+mod repository_manager;
 mod runner;
 mod rust_project;
 mod save_zip;
@@ -169,6 +170,7 @@ fn main() {
                 app: Mutex::new(app),
                 written: Mutex::new(String::new()),
             });
+            tauri_app.manage(repository_manager::RepositoryState::load());
             if let Some(window) = tauri_app.get_webview_window("main") {
                 glass(&window);
             }
@@ -183,7 +185,17 @@ fn main() {
             });
             Ok(())
         })
-        .invoke_handler(tauri::generate_handler![snapshot, act, log])
+        .invoke_handler(tauri::generate_handler![
+            snapshot,
+            act,
+            log,
+            repository_manager::repository_list,
+            repository_manager::repository_add,
+            repository_manager::repository_check,
+            repository_manager::repository_update,
+            repository_manager::repository_remove,
+            repository_manager::repository_open_folder
+        ])
         .run(tauri::generate_context!())
         .expect("VILauncher could not start");
 }

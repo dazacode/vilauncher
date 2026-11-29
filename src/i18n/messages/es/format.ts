@@ -28,6 +28,12 @@ export default {
     VeryLight: "Muy ligero (texturas más suaves)",
   },
   theme: {
+    "vice-city": "Neón de Vice City",
+    "miami-sunset": "Atardecer de Miami",
+    midnight: "Medianoche",
+    "ocean-blue": "Azul océano",
+    "purple-night": "Noche púrpura",
+    "minimal-dark": "Oscuro minimalista",
     dark: "Oscuro",
     light: "Claro",
     calm: "Sereno",

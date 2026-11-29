@@ -28,6 +28,12 @@ export default {
     VeryLight: "極輕（材質較柔和）",
   },
   theme: {
+    "vice-city": "罪城霓虹",
+    "miami-sunset": "邁阿密日落",
+    midnight: "午夜",
+    "ocean-blue": "海洋藍",
+    "purple-night": "紫夜",
+    "minimal-dark": "極簡深色",
     dark: "深色",
     light: "淺色",
     calm: "柔和",

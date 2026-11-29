@@ -7,6 +7,7 @@ export default {
   nav: {
     label: "頁面",
     library: "專案庫",
+    repositories: "程式碼儲存庫",
     settings: "設定",
   },
   search: "搜尋專案庫",

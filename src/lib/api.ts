@@ -1,5 +1,5 @@
 import { t } from "@/i18n"
-import type { Action, LogView, Snapshot } from "./types"
+import type { Action, LogView, RepositorySnapshot, Snapshot } from "./types"
 
 /**
  * The system this runs on, from the browser or webview's own description. The
@@ -134,3 +134,17 @@ export async function fileSrc(path: string) {
   const { convertFileSrc } = await import("@tauri-apps/api/core")
   return convertFileSrc(path)
 }
+
+async function repositoryCommand<T>(command: string, args: Record<string, unknown> = {}): Promise<T> {
+  // i18n-ignore: internal signal used to disable desktop-only controls in the browser preview.
+  if (!inTauri) throw new Error("repository_manager_requires_desktop")
+  const { invoke } = await import("@tauri-apps/api/core")
+  return invoke<T>(command, args)
+}
+
+export const listManagedRepositories = () => repositoryCommand<RepositorySnapshot>("repository_list")
+export const addManagedRepository = (path: string) => repositoryCommand<RepositorySnapshot>("repository_add", { path })
+export const checkManagedRepository = (id: string) => repositoryCommand<RepositorySnapshot>("repository_check", { id })
+export const updateManagedRepository = (id: string) => repositoryCommand<RepositorySnapshot>("repository_update", { id })
+export const removeManagedRepository = (id: string) => repositoryCommand<RepositorySnapshot>("repository_remove", { id })
+export const openManagedRepositoryFolder = (id: string) => repositoryCommand<void>("repository_open_folder", { id })

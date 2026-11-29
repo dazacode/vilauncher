@@ -9,6 +9,13 @@ export default {
     look: "主題",
     lookHint: "立即套用。",
   },
+  appearanceStudio: {
+    title: "外觀工作室", description: "即時調整啟動器外觀。設計會保存在這台電腦上，與啟動器設定分開。", reset: "重設外觀", themes: "主題", accent: "強調色", hex: "十六進位值", resetAccent: "使用主題色彩", background: "背景樣式",
+    backgrounds: { solid: "純深色", gradient: "漸層", glow: "柔和光暈", ambient: "罪城氛圍", glass: "極簡玻璃" }, blur: "背景模糊", glass: "玻璃效果強度", transparency: "透明度", intensity: "背景強度", animation: "動畫", animationSpeed: "動畫速度", hover: "滑過效果", fade: "淡入轉場", typography: "字體排版", font: "字型系列", fonts: { inter: "Inter", schibsted: "Schibsted Grotesk", system: "系統字型" }, fontSize: "文字大小", headingSize: "標題大小", letterSpacing: "文字間距", layout: "版面配置", density: "間距", densities: { compact: "緊湊", balanced: "均衡", spacious: "寬鬆" }, cardRadius: "卡片圓角", buttonRadius: "按鈕圓角", sidebarWidth: "側邊欄寬度", cardOpacity: "卡片不透明度", preview: { title: "即時預覽", card: "範例專案", button: "啟動", status: "可以開始遊戲", sidebar: "專案庫" },
+  },
+  repositories: {
+    title: "程式碼儲存庫", description: "檢查已登記的本機 GitHub 儲存庫，並以快轉方式安全更新。專案庫中的建置由現有流程個別管理。", add: "新增儲存庫", added: "已新增儲存庫", addHint: "選取現有 GitHub 儲存庫資料夾。登記時不會變更其中的檔案。", checkAll: "檢查更新", updateAll: "全部更新", checking: "正在擷取並比較…", updating: "正在更新…", refresh: "重新整理詳細資料", remove: "從清單移除", confirmRemove: "要從啟動器移除此儲存庫嗎？本機資料夾會保留。", openFolder: "開啟資料夾", openGithub: "開啟 GitHub 頁面", branch: "分支", upstream: "上游分支", remote: "遠端儲存庫", path: "本機路徑", commits: "落後提交數", commitsBehind: "提交比較", localCommit: "本機提交", remoteCommit: "遠端提交", ahead: "領先提交數", lastUpdate: "上次成功更新", localChanges: "此儲存庫有本機變更。更新前請先儲存或提交變更。", localChangesShort: "本機變更", errorCount: "錯誤", desktopOnly: "儲存庫管理僅在桌面啟動器中提供。", checkSummary: "{current} 個正常 · {available} 個有更新 · {errors} 個錯誤 · {dirty} 個有本機變更", addMissingRemote: "所選資料夾沒有受支援的 GitHub 遠端儲存庫，或目前分支未設定上游。", clean: "已是最新", available: "有可用更新", dirty: "本機有變更", diverged: "分支已分歧", aheadStatus: "本機分支領先", noUpstream: "未設定上游分支", unreachable: "無法連線至遠端儲存庫", unknown: "狀態不明", failed: "更新失敗", divergedHint: "此分支與上游同時有領先與落後提交。請先在啟動器外處理分支差異。", remoteUnavailableHint: "無法連線至 GitHub 遠端儲存庫。請檢查網路連線與系統 Git 認證。", alreadyRegisteredHint: "此本機資料夾已登記。", updateNow: "立即更新", updated: "更新成功", alreadyCurrent: "已是最新", skipped: "已略過", history: "更新記錄", noHistory: "尚無更新記錄。", historyResult: { updated: "已更新" }, resultSummary: "已更新 {updated} 個 · 已是最新 {current} 個 · 已略過 {skipped} 個 · 失敗 {failed} 個", unsupported: "請選取包含有效 GitHub 儲存庫且分支追蹤上游的資料夾。", noRepositories: "新增本機 GitHub 儲存庫以開始使用。",
+  },
   language: {
     label: "語言",
     hint: "只影響啟動器本身的文字。專案名稱、簡介、筆記和建置記錄會保留作者原本的寫法。",
@@ -172,6 +179,8 @@ export default {
     notes: "版本說明",
     warn: "更新專案前先提醒",
     warnHint: "說明更新會取代哪些內容，以及上一個建置版本可以還原一次。",
+    autoCheck: "自動檢查啟動器更新",
+    autoCheckHint: "啟動時檢查一次。未經你的操作，不會下載或安裝更新。",
   },
   about: {
     title: "關於",

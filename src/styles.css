@@ -98,8 +98,9 @@
   body {
     margin: 0;
     font-family: var(--font-sans);
-    font-size: var(--text-body);
+    font-size: var(--appearance-font-size, var(--text-body));
     line-height: var(--text-body--line-height);
+    letter-spacing: var(--appearance-letter-spacing, 0px);
     color: var(--color-fg);
     font-feature-settings: "cv11", "ss03";
     -webkit-font-smoothing: antialiased;
@@ -109,6 +110,15 @@
   /* Where there is no system glass (a browser, Windows 10 without Acrylic), a solid ground. */
   body:not(.has-glass) {
     background: var(--color-ground);
+  }
+  :root[data-background="gradient"] body:not(.has-glass) {
+    background: linear-gradient(145deg, color-mix(in srgb, var(--color-accent) 13%, var(--color-ground)), var(--color-ground) 55%, color-mix(in srgb, #36d8e6 9%, var(--color-ground)));
+  }
+  :root[data-background="glow"] body:not(.has-glass) {
+    background: radial-gradient(ellipse at 75% 12%, color-mix(in srgb, var(--color-accent) var(--appearance-background-intensity, 58%), transparent), transparent 44%), var(--color-ground);
+  }
+  :root[data-background="ambient"] body:not(.has-glass) {
+    background: radial-gradient(ellipse at 82% 10%, color-mix(in srgb, var(--color-accent) var(--appearance-background-intensity, 58%), transparent), transparent 42%), radial-gradient(ellipse at 25% 90%, color-mix(in srgb, #29cadc calc(var(--appearance-background-intensity, 58%) * .38), transparent), transparent 48%), var(--color-ground);
   }
   input,
   textarea,
@@ -203,10 +213,68 @@
   --color-glass-thin: rgb(255 230 210 / 0.06);
 }
 
+/* Six Vice City inspired palettes. Existing dark/light/calm/paws selectors above remain supported. */
+:root[data-theme="vice-city"] {
+  --color-ground: #090b18; --color-fg: #f5f5fc; --color-fg-2: rgb(235 237 255 / .72); --color-fg-3: rgb(220 224 250 / .54); --color-fg-4: rgb(220 224 250 / .34);
+  --color-fill-1: rgb(224 229 255 / .045); --color-fill-2: rgb(224 229 255 / .075); --color-fill-3: rgb(224 229 255 / .12); --color-fill-4: rgb(224 229 255 / .17);
+  --color-line: rgb(194 203 255 / .11); --color-line-2: rgb(194 203 255 / .19); --color-accent: #ff4fa3; --color-accent-hover: #ff70b4; --color-accent-soft: rgb(255 79 163 / .17); --color-accent-fg: #ff9ccc;
+  --color-accent-selection: rgb(255 79 163 / .34); --color-focus: rgb(255 127 189 / .8); --color-raised: #171a2d; --color-sidebar: rgb(8 10 24 / .78); --color-glass: rgb(20 23 42 / .94); --color-glass-solid: rgb(19 22 39 / .94); --color-glass-thin: rgb(182 194 255 / .065);
+}
+:root[data-theme="miami-sunset"] {
+  --color-ground: #140e1c; --color-fg: #fff5f2; --color-fg-2: rgb(255 235 229 / .74); --color-fg-3: rgb(255 219 211 / .56); --color-fill-1: rgb(255 229 216 / .045); --color-fill-2: rgb(255 229 216 / .075); --color-fill-3: rgb(255 229 216 / .12);
+  --color-line: rgb(255 190 157 / .12); --color-line-2: rgb(255 190 157 / .2); --color-accent: #ff735e; --color-accent-hover: #ff8975; --color-accent-soft: rgb(255 115 94 / .17); --color-accent-fg: #ffb2a5; --color-accent-selection: rgb(255 115 94 / .32); --color-focus: rgb(255 159 133 / .8);
+  --color-raised: #261827; --color-sidebar: rgb(20 12 27 / .8); --color-glass: rgb(35 21 37 / .94); --color-glass-solid: rgb(33 20 35 / .95); --color-glass-thin: rgb(255 209 178 / .06);
+}
+:root[data-theme="midnight"] {
+  --color-ground: #090a0d; --color-fg: #f2f3f6; --color-fg-2: rgb(232 234 240 / .72); --color-fg-3: rgb(213 216 226 / .54); --color-fill-1: rgb(240 243 255 / .035); --color-fill-2: rgb(240 243 255 / .06); --color-fill-3: rgb(240 243 255 / .1);
+  --color-line: rgb(226 231 245 / .08); --color-line-2: rgb(226 231 245 / .14); --color-accent: #c6cbd8; --color-accent-hover: #e0e4ec; --color-accent-soft: rgb(198 203 216 / .13); --color-accent-fg: #e1e4eb; --color-accent-selection: rgb(198 203 216 / .26); --color-focus: rgb(210 216 229 / .72);
+  --color-raised: #1b1d22; --color-sidebar: rgb(9 10 13 / .82); --color-glass: rgb(25 27 32 / .95); --color-glass-solid: rgb(23 25 29 / .96); --color-glass-thin: rgb(244 246 255 / .045);
+}
+:root[data-theme="ocean-blue"] {
+  --color-ground: #07121d; --color-fg: #effaff; --color-fg-2: rgb(220 242 251 / .73); --color-fg-3: rgb(194 224 238 / .55); --color-fill-1: rgb(180 225 255 / .045); --color-fill-2: rgb(180 225 255 / .075); --color-fill-3: rgb(180 225 255 / .12);
+  --color-line: rgb(136 202 243 / .11); --color-line-2: rgb(136 202 243 / .19); --color-accent: #38cce0; --color-accent-hover: #60d9e9; --color-accent-soft: rgb(56 204 224 / .16); --color-accent-fg: #8de8f3; --color-accent-selection: rgb(56 204 224 / .3); --color-focus: rgb(86 220 237 / .78);
+  --color-raised: #122333; --color-sidebar: rgb(6 17 29 / .8); --color-glass: rgb(14 31 47 / .95); --color-glass-solid: rgb(12 28 43 / .96); --color-glass-thin: rgb(169 223 255 / .06);
+}
+:root[data-theme="purple-night"] {
+  --color-ground: #100b1b; --color-fg: #f8f2ff; --color-fg-2: rgb(239 228 255 / .74); --color-fg-3: rgb(220 201 246 / .56); --color-fill-1: rgb(227 198 255 / .045); --color-fill-2: rgb(227 198 255 / .075); --color-fill-3: rgb(227 198 255 / .12);
+  --color-line: rgb(205 160 255 / .11); --color-line-2: rgb(205 160 255 / .2); --color-accent: #b777ff; --color-accent-hover: #c491ff; --color-accent-soft: rgb(183 119 255 / .18); --color-accent-fg: #d3aaff; --color-accent-selection: rgb(183 119 255 / .33); --color-focus: rgb(206 162 255 / .8);
+  --color-raised: #21162f; --color-sidebar: rgb(16 10 28 / .82); --color-glass: rgb(30 20 43 / .95); --color-glass-solid: rgb(28 18 40 / .96); --color-glass-thin: rgb(224 191 255 / .06);
+}
+:root[data-theme="minimal-dark"] {
+  --color-ground: #111316; --color-fg: #f0f1f3; --color-fg-2: rgb(228 230 234 / .72); --color-fg-3: rgb(206 209 215 / .54); --color-fill-1: rgb(242 244 248 / .035); --color-fill-2: rgb(242 244 248 / .06); --color-fill-3: rgb(242 244 248 / .095);
+  --color-line: rgb(224 228 235 / .08); --color-line-2: rgb(224 228 235 / .14); --color-accent: #b8c2d0; --color-accent-hover: #d1d8e1; --color-accent-soft: rgb(184 194 208 / .12); --color-accent-fg: #d9e0e9; --color-accent-selection: rgb(184 194 208 / .24); --color-focus: rgb(199 209 224 / .7);
+  --color-raised: #202226; --color-sidebar: rgb(15 17 20 / .84); --color-glass: rgb(29 31 35 / .95); --color-glass-solid: rgb(27 29 33 / .96); --color-glass-thin: rgb(242 244 248 / .045);
+}
+
 /* On Windows the window is transparent so Mica shows; Mica is dark, so the light look needs its own solid ground. */
 :root[data-theme="light"] main {
   background: var(--color-ground);
 }
+
+/* Appearance Studio tokens are applied without touching launcher settings or backend state. */
+:root[data-background="solid"] body:not(.has-glass) { background: var(--color-ground); }
+:root[data-background="glass"] { --color-glass: color-mix(in srgb, var(--color-glass-solid) var(--appearance-transparency, 92%), transparent); }
+:root[data-theme="vice-city"] main,
+:root[data-theme="miami-sunset"] main,
+:root[data-theme="ocean-blue"] main,
+:root[data-theme="purple-night"] main { background: color-mix(in srgb, var(--color-ground) 64%, transparent); }
+:root[data-theme="vice-city"] body:not(.has-glass),
+:root[data-theme="miami-sunset"] body:not(.has-glass) { background-image: none; }
+:root[data-theme="midnight"] main,
+:root[data-theme="minimal-dark"] main,
+:root[data-theme="light"] main { background: var(--color-ground); }
+aside { width: var(--appearance-sidebar-width, 264px); }
+.glass { backdrop-filter: blur(var(--appearance-blur, 24px)) saturate(170%); -webkit-backdrop-filter: blur(var(--appearance-blur, 24px)) saturate(170%); }
+.glass-thin { backdrop-filter: blur(calc(var(--appearance-blur, 24px) * .68)) saturate(160%); -webkit-backdrop-filter: blur(calc(var(--appearance-blur, 24px) * .68)) saturate(160%); }
+.bg-fill-1 { background-color: color-mix(in srgb, var(--color-fill-1) var(--appearance-card-opacity, 88%), transparent); backdrop-filter: blur(calc(var(--appearance-blur, 24px) * .25)); -webkit-backdrop-filter: blur(calc(var(--appearance-blur, 24px) * .25)); }
+.rounded-lg { border-radius: var(--appearance-card-radius, 12px); }
+button.rounded-md { border-radius: var(--appearance-button-radius, 8px); }
+h1 { font-size: var(--appearance-heading-size, var(--text-page)); }
+html[data-motion="off"] *, html[data-motion="off"] *::before, html[data-motion="off"] *::after { animation: none !important; transition: none !important; }
+html[data-hover="off"] button:hover, html[data-hover="off"] a:hover { transform: none !important; box-shadow: none !important; filter: none !important; }
+html[data-fade="on"] #root > div > main > div { animation: fade-in 180ms ease-out both; }
+html[data-fade="off"] #root > div > main > div { animation: none; }
+html:not([data-motion="off"]) *, html:not([data-motion="off"]) *::before, html:not([data-motion="off"]) *::after { transition-duration: var(--appearance-transition, 150ms); }
 
 @keyframes busy {
   from {
@@ -225,16 +293,16 @@
 
 @utility glass {
   background: var(--color-glass);
-  backdrop-filter: blur(28px) saturate(170%);
-  -webkit-backdrop-filter: blur(28px) saturate(170%);
+  backdrop-filter: blur(var(--appearance-blur, 24px)) saturate(calc(100% + var(--appearance-glass-strength, 72%)));
+  -webkit-backdrop-filter: blur(var(--appearance-blur, 24px)) saturate(calc(100% + var(--appearance-glass-strength, 72%)));
   border: 1px solid var(--color-line);
   box-shadow: var(--shadow-float);
 }
 
 @utility glass-thin {
   background: var(--color-glass-thin);
-  backdrop-filter: blur(20px) saturate(160%);
-  -webkit-backdrop-filter: blur(20px) saturate(160%);
+  backdrop-filter: blur(calc(var(--appearance-blur, 24px) * .68)) saturate(calc(100% + var(--appearance-glass-strength, 72%)));
+  -webkit-backdrop-filter: blur(calc(var(--appearance-blur, 24px) * .68)) saturate(calc(100% + var(--appearance-glass-strength, 72%)));
   border: 1px solid var(--color-line);
 }
 
@@ -250,7 +318,7 @@
   *,
   *::before,
   *::after {
-    animation-duration: 1ms !important;
-    transition-duration: 1ms !important;
+    animation: none !important;
+    transition: none !important;
   }
 }

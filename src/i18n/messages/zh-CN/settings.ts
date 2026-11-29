@@ -9,6 +9,13 @@ export default {
     look: "主题",
     lookHint: "立即生效。",
   },
+  appearanceStudio: {
+    title: "外观工作室", description: "实时调整启动器外观。设计保存在此电脑上，与启动器设置分开存储。", reset: "重置外观", themes: "主题", accent: "强调色", hex: "十六进制值", resetAccent: "使用主题颜色", background: "背景样式",
+    backgrounds: { solid: "纯深色", gradient: "渐变", glow: "柔和光晕", ambient: "罪城氛围", glass: "极简玻璃" }, blur: "背景模糊", glass: "玻璃效果强度", transparency: "透明度", intensity: "背景强度", animation: "动画", animationSpeed: "动画速度", hover: "悬停效果", fade: "淡入过渡", typography: "字体排版", font: "字体系列", fonts: { inter: "Inter", schibsted: "Schibsted Grotesk", system: "系统字体" }, fontSize: "文字大小", headingSize: "标题大小", letterSpacing: "文字间距", layout: "布局", density: "间距", densities: { compact: "紧凑", balanced: "均衡", spacious: "宽松" }, cardRadius: "卡片圆角", buttonRadius: "按钮圆角", sidebarWidth: "侧边栏宽度", cardOpacity: "卡片不透明度", preview: { title: "实时预览", card: "示例项目", button: "启动", status: "可以开始游戏", sidebar: "库" },
+  },
+  repositories: {
+    title: "代码仓库", description: "检查已登记的本地 GitHub 仓库，并通过快进方式安全更新。库中的项目构建由现有流程单独管理。", add: "添加仓库", added: "已添加仓库", addHint: "选择现有 GitHub 仓库文件夹。登记时不会更改其中的文件。", checkAll: "检查更新", updateAll: "全部更新", checking: "正在获取并比较…", updating: "正在更新…", refresh: "刷新详情", remove: "从列表移除", confirmRemove: "要从启动器移除此仓库吗？本地文件夹会保留。", openFolder: "打开文件夹", openGithub: "打开 GitHub 页面", branch: "分支", upstream: "上游分支", remote: "远程仓库", path: "本地路径", commits: "落后提交数", commitsBehind: "提交比较", localCommit: "本地提交", remoteCommit: "远程提交", ahead: "领先提交数", lastUpdate: "上次成功更新", localChanges: "此仓库有本地更改。更新前请先保存或提交更改。", localChangesShort: "本地更改", errorCount: "错误", desktopOnly: "仓库管理仅在桌面启动器中可用。", checkSummary: "{current} 个正常 · {available} 个有更新 · {errors} 个错误 · {dirty} 个有本地更改", addMissingRemote: "所选文件夹没有受支持的 GitHub 远程仓库，或当前分支未设置上游。", clean: "已是最新", available: "有可用更新", dirty: "本地有更改", diverged: "分支已分叉", aheadStatus: "本地分支领先", noUpstream: "未设置上游分支", unreachable: "无法访问远程仓库", unknown: "状态未知", failed: "更新失败", divergedHint: "此分支与上游同时存在领先和落后提交。请先在启动器外处理分支差异。", remoteUnavailableHint: "无法访问 GitHub 远程仓库。请检查网络连接和系统 Git 凭据。", alreadyRegisteredHint: "此本地文件夹已登记。", updateNow: "立即更新", updated: "更新成功", alreadyCurrent: "已是最新", skipped: "已跳过", history: "更新历史", noHistory: "尚无更新记录。", historyResult: { updated: "已更新" }, resultSummary: "已更新 {updated} 个 · 已是最新 {current} 个 · 已跳过 {skipped} 个 · 失败 {failed} 个", unsupported: "请选择包含有效 GitHub 仓库且分支跟踪上游的文件夹。", noRepositories: "添加本地 GitHub 仓库以开始使用。",
+  },
   language: {
     label: "语言",
     hint: "只影响启动器本身的文字。项目名称、简介、笔记和构建日志会保留作者原本的写法。",
@@ -172,6 +179,8 @@ export default {
     notes: "发行说明",
     warn: "更新项目前先提醒",
     warnHint: "说明更新会替换哪些内容，以及上一个构建版本可以还原一次。",
+    autoCheck: "自动检查启动器更新",
+    autoCheckHint: "启动时检查一次。未经你操作，不会下载或安装更新。",
   },
   about: {
     title: "关于",

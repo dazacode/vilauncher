@@ -9,8 +9,12 @@ pub const TEAM: &str = msg_str!("VIPortLive team");
 pub const SITE: &str = "https://viportlive.com";
 pub const SITE_LABEL: &str = "viportlive.com";
 /// The launcher's own code and releases on GitHub (`owner/name`).
+#[allow(dead_code)]
 pub const REPOSITORY: &str = "dazacode/vilauncher";
 pub const SOURCE_URL: &str = "https://github.com/dazacode/vilauncher";
+/// The launcher's own releases, separate from the project catalog and source links.
+pub const UPDATER_REPOSITORY: &str = "Abidev3/vilauncher";
+pub const UPDATER_SOURCE_URL: &str = "https://github.com/Abidev3/vilauncher";
 /// The release download the updater looks for, for this system. The macOS
 /// bundle is a `.app.tar.gz` of a universal binary; Windows ships a portable exe.
 #[cfg(windows)]
