@@ -69,5 +69,7 @@ export default {
     downloading: "Letöltés: {tag}",
     ready: "Indításra kész: {tag}",
     restart: "Újraindítás most",
+    failed: "Nem sikerült frissíteni erre: {tag}",
+    page: "Letöltési oldal",
   },
 } satisfies Translation<typeof en>
