@@ -2370,6 +2370,45 @@ fn init_submodules(job: &Arc<Mutex<Job>>, ctx: &Ctx, dir: &std::path::Path) -> R
     )
 }
 
+/// Protect the active managed save before an update or rollback.
+fn backup_before_port_change(
+    job: &Arc<Mutex<Job>>,
+    ctx: &Ctx,
+    p: &Project,
+    operation: &str,
+) -> Result<(), String> {
+    if p.runs_standalone() {
+        job.lock()
+            .unwrap()
+            .log
+            .push("Standalone program: save location unknown; back up its saves manually.".into());
+        return Ok(());
+    }
+    let data = project_data(&p.repo);
+    if shared_saves().is_some() && !data.is_dir() {
+        return Err(msg!(
+            "Save backup failed: the shared saves folder is unavailable."
+        ));
+    }
+    job.lock()
+        .unwrap()
+        .log
+        .push("Checking active save before changing the build.".into());
+    ctx.request_repaint();
+    let line = match saves::before_change(&workspace(), &data, operation) {
+        Ok(Some(path)) => format!("Verified save checkpoint: {}", path.display()),
+        Ok(None) => "No active save files to back up.".into(),
+        Err(error) => {
+            return Err(msg!(
+                "Stopped before changing build: save backup failed: {error}"
+            ))
+        }
+    };
+    job.lock().unwrap().log.push(line);
+    ctx.request_repaint();
+    Ok(())
+}
+
 /// Downloads `p` (or its newest version) and builds it, once; it stays
 /// installed until the player updates it.
 fn install(
@@ -2612,45 +2651,7 @@ fn build_project(
     Ok(())
 }
 
-/// Protect the active managed save before an update or rollback.
-fn backup_before_port_change(
-    job: &Arc<Mutex<Job>>,
-    ctx: &Ctx,
-    p: &Project,
-    operation: &str,
-) -> Result<(), String> {
-    if p.runs_standalone() {
-        job.lock()
-            .unwrap()
-            .log
-            .push("Standalone program: save location unknown; back up its saves manually.".into());
-        return Ok(());
-    }
-    let data = project_data(&p.repo);
-    if shared_saves().is_some() && !data.is_dir() {
-        return Err(msg!(
-            "Save backup failed: the shared saves folder is unavailable."
-        ));
-    }
-    job.lock()
-        .unwrap()
-        .log
-        .push("Checking active save before changing the build.".into());
-    ctx.request_repaint();
-    let line = match saves::before_change(&workspace(), &data, operation) {
-        Ok(Some(path)) => format!("Verified save checkpoint: {}", path.display()),
-        Ok(None) => "No active save files to back up.".into(),
-        Err(error) => {
-            return Err(msg!(
-                "Stopped before changing build: save backup failed: {error}"
-            ))
-        }
-    };
-    job.lock().unwrap().log.push(line);
-    ctx.request_repaint();
-    Ok(())
-}
-
+/// Deletes `p`'s download and build (and its shader cache); its saves stay.
 /// Swaps the installed build with the previous one (the one before the last update).
 fn rollback(
     job: &Arc<Mutex<Job>>,

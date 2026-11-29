@@ -124,6 +124,18 @@ fn two_installs_and_an_update_overlap() {
         previous::previous_commit(&previous_dir(&update.repo)).as_deref(),
         Some(prior.as_str())
     );
+    let mut protected = test_launch(root.join("no-game"));
+    protected.save_protection = true;
+    for error in [
+        install(&first, &ctx, update, true, &mut protected).unwrap_err(),
+        rollback(&first, &ctx, update, true).unwrap_err(),
+    ] {
+        assert!(error.contains("Invalid active save profile"), "{error}");
+    }
+    assert_eq!(
+        previous::previous_commit(&previous_dir(&update.repo)).as_deref(),
+        Some(prior.as_str())
+    );
     rollback(&first, &ctx, update, false).unwrap();
     assert!(!workspace().join("checkpoints").exists());
 }
