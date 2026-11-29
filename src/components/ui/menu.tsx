@@ -1,4 +1,4 @@
-import { DropdownMenu } from "radix-ui"
+import { ContextMenu, DropdownMenu } from "radix-ui"
 import type * as React from "react"
 import { cn } from "@/lib/utils"
 
@@ -18,6 +18,9 @@ export function MenuContent({ className, ...props }: React.ComponentProps<typeof
   )
 }
 
+const itemClass =
+  "flex h-8 cursor-pointer select-none items-center gap-2.5 rounded-md px-2.5 text-secondary text-fg-2 outline-none data-[disabled]:pointer-events-none data-[highlighted]:bg-fill-3 data-[highlighted]:text-fg data-[disabled]:opacity-40 [&_svg]:size-4 [&_svg]:text-fg-3"
+
 export function MenuItem({
   className,
   tone,
@@ -26,13 +29,29 @@ export function MenuItem({
   return (
     <DropdownMenu.Item
       className={cn(
-        "flex h-8 cursor-pointer select-none items-center gap-2.5 rounded-md px-2.5 text-secondary text-fg-2 outline-none data-[disabled]:pointer-events-none data-[highlighted]:bg-fill-3 data-[highlighted]:text-fg data-[disabled]:opacity-40 [&_svg]:size-4 [&_svg]:text-fg-3",
+        itemClass,
         tone === "danger" && "text-bad data-[highlighted]:bg-bad/14 data-[highlighted]:text-bad [&_svg]:text-bad",
         className,
       )}
       {...props}
     />
   )
+}
+
+/** The menu a right click (or the keyboard's menu key) opens on `children`. */
+export function RowMenu({ children, items }: { children: React.ReactNode; items: React.ReactNode }) {
+  return (
+    <ContextMenu.Root>
+      <ContextMenu.Trigger asChild>{children}</ContextMenu.Trigger>
+      <ContextMenu.Portal>
+        <ContextMenu.Content className="glass z-50 min-w-48 rounded-lg p-1">{items}</ContextMenu.Content>
+      </ContextMenu.Portal>
+    </ContextMenu.Root>
+  )
+}
+
+export function RowMenuItem({ className, ...props }: React.ComponentProps<typeof ContextMenu.Item>) {
+  return <ContextMenu.Item className={cn(itemClass, className)} {...props} />
 }
 
 export function MenuSeparator() {

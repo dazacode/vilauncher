@@ -1,9 +1,10 @@
-import { BadgeCheck, LayoutGrid, Plus, Search, Settings2, SlidersHorizontal } from "lucide-react"
+import { BadgeCheck, LayoutGrid, Plus, Search, Settings2, SlidersHorizontal, Star } from "lucide-react"
 import { motion } from "motion/react"
 import { memo, useCallback, useEffect, useId, useMemo, useRef, useState } from "react"
 import { Popover } from "radix-ui"
 import { ProjectAvatar } from "@/components/art/project-avatar"
 import { Button } from "@/components/ui/button"
+import { RowMenu, RowMenuItem } from "@/components/ui/menu"
 import { Segmented } from "@/components/ui/segmented"
 import { Select } from "@/components/ui/select"
 import { Spinner } from "@/components/ui/spinner"
@@ -176,7 +177,8 @@ export function Sidebar() {
 }
 
 /**
- * The sidebar's groups: your repos, installed builds, and every other build in the list's order.
+ * The sidebar's groups: favourites, your repos, installed builds, and every other build in the list's order.
+ * A favourite is only in its own group.
  * There is no "recommended" group: fit is judged from memory figures that authors report, which
  * are too new and too uneven to rank builds on. A build that doesn't fit still shows its warning.
  */
@@ -190,9 +192,12 @@ function group(snap: Pick<Snapshot, "list" | "custom" | "settings">, query: stri
     const taken = s.show_nuked || !p.listing.nuked || p.installed
     return text && tier && taken && (filter === 1 ? card("nvidia") : filter === 2 ? card("amd") : true)
   }
-  const listed = sortProjects(snap.list.items.filter(keep), s.list_sort)
+  const favorites = [...snap.custom, ...snap.list.items].filter((p) => p.favorite && keep(p))
+  const rest = (p: Project) => !p.favorite && keep(p)
+  const listed = sortProjects(snap.list.items.filter(rest), s.list_sort)
   return [
-    { id: "custom" as const, rows: sortProjects(snap.custom.filter(keep), s.list_sort) },
+    { id: "favorites" as const, rows: sortProjects(favorites, s.list_sort) },
+    { id: "custom" as const, rows: sortProjects(snap.custom.filter(rest), s.list_sort) },
     { id: "installed" as const, rows: listed.filter((p) => p.installed) },
     { id: "all" as const, rows: listed.filter((p) => !p.installed) },
   ].filter((s) => s.rows.length > 0)
@@ -439,7 +444,7 @@ const Row = memo(function Row({ project: p, selected, job, system, site, tabbabl
     const detail = verdict.warning ?? (p.gpu.length ? gpuText(p.gpu) : null)
     line = [f != null ? `${f} fps` : null, detail].filter(Boolean).join(" · ") || t("shell.row.notMeasured")
   }
-  return (
+  const row = (
     <button
       type="button"
       data-row
@@ -476,6 +481,17 @@ const Row = memo(function Row({ project: p, selected, job, system, site, tabbabl
         </span>
       )}
     </button>
+  )
+  return (
+    <RowMenu
+      items={
+        <RowMenuItem onSelect={() => void run({ type: "set_favorite", repo: p.repo, on: !p.favorite })}>
+          <Star className={p.favorite ? "fill-current" : undefined} /> {t(p.favorite ? "library.menu.unfavorite" : "library.menu.favorite")}
+        </RowMenuItem>
+      }
+    >
+      {row}
+    </RowMenu>
   )
 })
 

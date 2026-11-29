@@ -55,6 +55,10 @@ pub(crate) enum Action {
         repo: String,
         remote: String,
     },
+    SetFavorite {
+        repo: String,
+        on: bool,
+    },
     /// The first step of Play: answers what to ask before the game starts.
     Play {
         repo: String,
@@ -446,6 +450,11 @@ impl App {
                 self.saved.later.push((repo, remote));
                 Value::Null
             }
+            Action::SetFavorite { repo, on } => {
+                self.project(&repo)?;
+                set_favorite(&mut self.saved.favorites, &repo, on);
+                Value::Null
+            }
             Action::Play { repo } => {
                 let p = self.project(&repo)?;
                 if self.job_running().0 {
@@ -638,6 +647,7 @@ impl App {
                 }
                 self.builds.0.remove(&ProjectBuilds::key(&repo));
                 self.saved.custom.retain(|q| q.repo != repo);
+                set_favorite(&mut self.saved.favorites, &repo, false);
                 if self.saved.selected.as_deref() == Some(repo.as_str()) {
                     self.saved.selected = None;
                 }

@@ -24,6 +24,8 @@ export default {
   },
   /** The hero's "More" menu. */
   menu: {
+    favorite: "Add to favourites",
+    unfavorite: "Remove from favourites",
     checkUpdates: "Check for updates",
     warm: "Warm up shaders",
     reinstall: "Reinstall",

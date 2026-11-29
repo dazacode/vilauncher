@@ -153,6 +153,9 @@ pub(crate) struct Saved {
     /// Without one, the project's own branch from the feed is used.
     branches: Vec<(String, String)>,
     selected: Option<String>,
+    /// Favourite projects, by `project_key`.
+    #[serde(default, skip_serializing_if = "Vec::is_empty")]
+    favorites: Vec<String>,
     custom: Vec<Project>,
     /// Installed projects as the list last had them, kept after VIPortLive drops or takes them down.
     #[serde(default, skip_serializing_if = "Vec::is_empty")]
@@ -1070,6 +1073,30 @@ pub(crate) fn valid_branch(name: &str) -> bool {
         && name
             .bytes()
             .all(|byte| byte.is_ascii_alphanumeric() || b"._/-".contains(&byte))
+}
+
+/// Adds or removes a favourite; adding twice keeps one.
+fn set_favorite(favorites: &mut Vec<String>, repo: &str, on: bool) {
+    let key = project_key(repo);
+    favorites.retain(|favorite| *favorite != key);
+    if on {
+        favorites.push(key);
+    }
+}
+
+#[test]
+fn a_favorite_is_kept_once_whatever_the_case_of_its_repo() {
+    let mut favorites = Vec::new();
+    set_favorite(&mut favorites, "Owner/Build", true);
+    set_favorite(&mut favorites, "owner/build", true);
+    set_favorite(&mut favorites, "https://example.com/A.git", true);
+    assert_eq!(favorites, ["owner/build", "https://example.com/A.git"]);
+    set_favorite(&mut favorites, "OWNER/build", false);
+    set_favorite(&mut favorites, "owner/unknown", false);
+    assert_eq!(favorites, ["https://example.com/A.git"]);
+    // Settings written before favourites existed still load.
+    let saved: Saved = serde_json::from_str("{}").unwrap();
+    assert!(saved.favorites.is_empty());
 }
 
 fn project_key(repo: &str) -> String {

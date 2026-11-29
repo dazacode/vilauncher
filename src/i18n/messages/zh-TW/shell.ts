@@ -19,6 +19,7 @@ export default {
     showAllCards: "顯示所有顯示卡",
     import: "匯入儲存庫或建置版本",
     sections: {
+      favorites: "我的最愛",
       custom: "你的儲存庫",
       installed: "已安裝",
       all: "所有專案",

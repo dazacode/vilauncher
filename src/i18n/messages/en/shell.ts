@@ -19,6 +19,7 @@ export default {
     showAllCards: "Show all cards",
     import: "Import a repo or build",
     sections: {
+      favorites: "Favourites",
       custom: "Your repos",
       installed: "Installed",
       all: "All projects",

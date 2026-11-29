@@ -1,4 +1,4 @@
-import { BadgeCheck, Copy, ExternalLink, FolderOpen, MoreHorizontal, RefreshCw, RotateCcw, Trash2, Wrench, X } from "lucide-react"
+import { BadgeCheck, Copy, ExternalLink, FolderOpen, MoreHorizontal, RefreshCw, RotateCcw, Star, Trash2, Wrench, X } from "lucide-react"
 import { Aurora } from "@/components/art/aurora"
 import { avatarUrl, ProjectAvatar } from "@/components/art/project-avatar"
 import { Button } from "@/components/ui/button"
@@ -124,6 +124,9 @@ function MoreMenu({ project: p }: { project: Project }) {
         </MenuTrigger>
       </Tooltip>
       <MenuContent>
+        <MenuItem onSelect={() => void run({ type: "set_favorite", repo: p.repo, on: !p.favorite })}>
+          <Star className={p.favorite ? "fill-current" : undefined} /> {t(p.favorite ? "library.menu.unfavorite" : "library.menu.favorite")}
+        </MenuItem>
         {p.playtime && (
           <>
             <MenuItem disabled={busy} onSelect={() => void run({ type: "reset_personal_fps", repo: p.repo })}>

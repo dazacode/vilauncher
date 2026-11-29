@@ -19,6 +19,7 @@ export default {
     showAllCards: "Afficher toutes les cartes",
     import: "Importer un dépôt ou un build",
     sections: {
+      favorites: "Favoris",
       custom: "Vos dépôts",
       installed: "Installés",
       all: "Tous les projets",
