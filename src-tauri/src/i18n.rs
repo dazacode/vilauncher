@@ -45,16 +45,18 @@ pub enum Locale {
     ZhTw,
     ZhCn,
     Fr,
+    Hu,
     Es,
     Ru,
 }
 
 impl Locale {
-    pub const ALL: [Locale; 6] = [
+    pub const ALL: [Locale; 7] = [
         Locale::En,
         Locale::ZhTw,
         Locale::ZhCn,
         Locale::Fr,
+        Locale::Hu,
         Locale::Es,
         Locale::Ru,
     ];
@@ -66,6 +68,7 @@ impl Locale {
             Locale::ZhTw => "zh-TW",
             Locale::ZhCn => "zh-CN",
             Locale::Fr => "fr",
+            Locale::Hu => "hu",
             Locale::Es => "es",
             Locale::Ru => "ru",
         }
@@ -87,6 +90,7 @@ impl Locale {
         match parts.next()? {
             "en" => Some(Locale::En),
             "fr" => Some(Locale::Fr),
+            "hu" => Some(Locale::Hu),
             "es" => Some(Locale::Es),
             "ru" => Some(Locale::Ru),
             "zh" => {
@@ -183,6 +187,21 @@ const CATALOG_FILES: &[(Locale, &str, &str)] = &[
         Locale::Fr,
         "fr/services.json",
         include_str!("../locales/fr/services.json"),
+    ),
+    (
+        Locale::Hu,
+        "hu/core.json",
+        include_str!("../locales/hu/core.json"),
+    ),
+    (
+        Locale::Hu,
+        "hu/launcher.json",
+        include_str!("../locales/hu/launcher.json"),
+    ),
+    (
+        Locale::Hu,
+        "hu/services.json",
+        include_str!("../locales/hu/services.json"),
     ),
     (
         Locale::Es,
@@ -464,6 +483,8 @@ mod tests {
         assert_eq!(resolve(Some("fr"), &["en-US".into()]), Locale::Fr);
         assert_eq!(resolve(None, &["fr-BE".into(), "en".into()]), Locale::Fr);
         assert_eq!(resolve(None, &["fr_CA".into()]), Locale::Fr);
+        assert_eq!(resolve(Some("hu"), &["en-US".into()]), Locale::Hu);
+        assert_eq!(resolve(None, &["hu-HU".into(), "en".into()]), Locale::Hu);
         assert_eq!(resolve(Some("es"), &["en-US".into()]), Locale::Es);
         assert_eq!(resolve(None, &["es-MX".into(), "en".into()]), Locale::Es);
         assert_eq!(resolve(None, &["es_ES".into()]), Locale::Es);
