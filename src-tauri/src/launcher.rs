@@ -184,6 +184,7 @@ pub(crate) struct Saved {
     notice_accepted: u32,
     /// Skip the warning shown before an update replaces a build (off: it is shown).
     skip_update_warning: bool,
+    save_protection: bool,
     /// Let AI agents read logs and, when the player confirms each step, apply patches. Off by default.
     agent_access: bool,
     /// Keyboard keys drive the game's controller controls (controller_keys.rs). Off by default.
@@ -693,6 +694,7 @@ pub(crate) struct Job {
 /// The warm-up and Play share it, so the warm-up fills the cache Play reads.
 #[derive(Clone)]
 struct Launch {
+    save_protection: bool,
     game_dir: PathBuf,
     /// The player's FSR upscaler DLL, if one is set (see [`set_streamline_switches`]).
     fsr_dll: Option<PathBuf>,
@@ -2178,14 +2180,20 @@ impl App {
             self.builds.0.remove(&ProjectBuilds::key(&p.repo));
             self.job.clone()
         };
+        let updating = kind == Kind::Install && project_installed(&p.repo);
+        let skip_save_io = (updating || kind == Kind::Rollback) && !self.saved.save_protection;
         {
             let mut j = job.lock().unwrap();
             let last: Vec<String> =
                 if j.log.is_empty() || j.repo.as_deref() != Some(p.repo.as_str()) {
-                    // After a restart, the last run's output is read from where the crash saved it.
-                    std::fs::read_to_string(project_state(&p.repo).join("last-run.txt"))
-                        .map(|text| text.lines().map(str::to_owned).collect())
-                        .unwrap_or_default()
+                    if skip_save_io {
+                        Vec::new()
+                    } else {
+                        // After a restart, the last run's output is read from where the crash saved it.
+                        std::fs::read_to_string(project_state(&p.repo).join("last-run.txt"))
+                            .map(|text| text.lines().map(str::to_owned).collect())
+                            .unwrap_or_default()
+                    }
                 } else {
                     j.log.iter().rev().take(800).rev().cloned().collect()
                 };
@@ -2199,8 +2207,6 @@ impl App {
                 ..Default::default()
             };
         }
-        // An install over an installed project is an update.
-        let updating = kind == Kind::Install && project_installed(&p.repo);
         let settings = self.saved.project_launch.get(&project_key(&p.repo));
         let (args, extra) = self.saved.launch_overrides(&p.repo);
         let graphics = self.saved.graphics_for(&p.repo);
@@ -2217,6 +2223,7 @@ impl App {
                 _ => "other",
             });
         let mut launch = Launch {
+            save_protection: self.saved.save_protection,
             game_dir: PathBuf::from(&self.saved.game_dir),
             series_s: graphics.series_s,
             scale: graphics.render_scale,
@@ -2259,7 +2266,7 @@ impl App {
                 Kind::Warm => warm(&job, &ctx, &p, &launch),
                 Kind::Fix => fix_known_problems(&job, &ctx, &p, &mut launch),
                 Kind::ClearCache => clear_shader_cache_job(&job, &ctx, &p, &mut launch),
-                Kind::Rollback => rollback(&job, &ctx, &p),
+                Kind::Rollback => rollback(&job, &ctx, &p, launch.save_protection),
             };
             {
                 let mut j = job.lock().unwrap();
@@ -2372,7 +2379,7 @@ fn install(
     updating: bool,
     l: &mut Launch,
 ) -> Result<(), String> {
-    if updating {
+    if updating && l.save_protection {
         backup_before_port_change(job, ctx, p, "update")?;
     }
     let ws = workspace();
@@ -2482,7 +2489,8 @@ fn install(
             gpu: l.gpu_vendor,
             hardware: Some(&l.hardware),
         };
-        for finding in diagnose::preflight(&check) {
+        for finding in diagnose::preflight_with_permissions(&check, !updating || l.save_protection)
+        {
             if finding.heavy {
                 continue;
             }
@@ -2612,21 +2620,31 @@ fn backup_before_port_change(
     operation: &str,
 ) -> Result<(), String> {
     if p.runs_standalone() {
-        job.lock().unwrap().log.push(
-            "Standalone program: save location unknown; back up its saves manually.".into(),
-        );
+        job.lock()
+            .unwrap()
+            .log
+            .push("Standalone program: save location unknown; back up its saves manually.".into());
         return Ok(());
     }
     let data = project_data(&p.repo);
     if shared_saves().is_some() && !data.is_dir() {
-        return Err("Save backup failed: the shared saves folder is unavailable.".into());
+        return Err(msg!(
+            "Save backup failed: the shared saves folder is unavailable."
+        ));
     }
-    job.lock().unwrap().log.push("Checking active save before changing the build.".into());
+    job.lock()
+        .unwrap()
+        .log
+        .push("Checking active save before changing the build.".into());
     ctx.request_repaint();
     let line = match saves::before_change(&workspace(), &data, operation) {
         Ok(Some(path)) => format!("Verified save checkpoint: {}", path.display()),
         Ok(None) => "No active save files to back up.".into(),
-        Err(error) => return Err(format!("Stopped before changing build: save backup failed: {error}")),
+        Err(error) => {
+            return Err(msg!(
+                "Stopped before changing build: save backup failed: {error}"
+            ))
+        }
     };
     job.lock().unwrap().log.push(line);
     ctx.request_repaint();
@@ -2634,8 +2652,15 @@ fn backup_before_port_change(
 }
 
 /// Swaps the installed build with the previous one (the one before the last update).
-fn rollback(job: &Arc<Mutex<Job>>, ctx: &Ctx, p: &Project) -> Result<(), String> {
-    backup_before_port_change(job, ctx, p, "rollback")?;
+fn rollback(
+    job: &Arc<Mutex<Job>>,
+    ctx: &Ctx,
+    p: &Project,
+    save_protection: bool,
+) -> Result<(), String> {
+    if save_protection {
+        backup_before_port_change(job, ctx, p, "rollback")?;
+    }
     stage(job, ctx, msg_str!("Restoring the previous build"));
     previous::swap(&previous_dir(&p.repo), &built_file(&p.repo))
 }
@@ -2759,9 +2784,17 @@ fn test_project() -> Project {
     }
 }
 
+#[test]
+fn existing_settings_default_to_unprotected_saves() {
+    let settings: Saved = serde_json::from_str(r#"{"agent_access":true}"#).unwrap();
+    assert!(!settings.save_protection);
+    assert!(!Saved::default().save_protection);
+}
+
 #[cfg(test)]
 fn test_launch(dir: PathBuf) -> Launch {
     Launch {
+        save_protection: false,
         game_dir: dir,
         keep_game_settings: false,
         series_s: true,

@@ -85,13 +85,13 @@ pub fn active_data(project: &Path) -> io::Result<PathBuf> {
             } else {
                 Err(io::Error::new(
                     ErrorKind::NotFound,
-                    "The active save profile is missing",
+                    msg_str!("The active save profile is missing"),
                 ))
             }
         }
         Ok(_) => Err(io::Error::new(
             ErrorKind::InvalidData,
-            "Invalid active save profile",
+            msg_str!("Invalid active save profile"),
         )),
         Err(error) if error.kind() == ErrorKind::NotFound => Ok(project.to_owned()),
         Err(error) => Err(error),
@@ -230,15 +230,11 @@ type SaveFingerprint = std::collections::BTreeMap<PathBuf, Option<[u8; 32]>>;
 
 fn checked_metadata(path: &Path) -> io::Result<fs::Metadata> {
     let metadata = fs::symlink_metadata(path)?;
-    #[cfg(windows)]
-    let redirected = {
-        use std::os::windows::fs::MetadataExt;
-        metadata.file_attributes() & 0x400 != 0
-    };
-    #[cfg(not(windows))]
-    let redirected = false;
-    if redirected || metadata.file_type().is_symlink() {
-        return Err(io::Error::new(ErrorKind::InvalidData, "Redirected save entry"));
+    if crate::platform::is_reparse_point(&metadata) || metadata.file_type().is_symlink() {
+        return Err(io::Error::new(
+            ErrorKind::InvalidData,
+            msg_str!("Redirected save entry"),
+        ));
     }
     Ok(metadata)
 }
@@ -247,11 +243,17 @@ fn fingerprint(root: &Path) -> io::Result<SaveFingerprint> {
     fn walk(root: &Path, dir: &Path, entries: &mut SaveFingerprint) -> io::Result<()> {
         use std::io::Read;
         if !checked_metadata(dir)?.is_dir() {
-            return Err(io::Error::new(ErrorKind::InvalidData, "Expected save directory"));
+            return Err(io::Error::new(
+                ErrorKind::InvalidData,
+                msg_str!("Expected save directory"),
+            ));
         }
         for entry in fs::read_dir(dir)? {
             let path = entry?.path();
-            let relative = path.strip_prefix(root).map_err(io::Error::other)?.to_owned();
+            let relative = path
+                .strip_prefix(root)
+                .map_err(io::Error::other)?
+                .to_owned();
             let metadata = checked_metadata(&path)?;
             if metadata.is_dir() {
                 entries.insert(relative, None);
@@ -271,7 +273,10 @@ fn fingerprint(root: &Path) -> io::Result<SaveFingerprint> {
                 digest.copy_from_slice(hash.finish().as_ref());
                 entries.insert(relative, Some(digest));
             } else {
-                return Err(io::Error::new(ErrorKind::InvalidData, "Unsupported save entry"));
+                return Err(io::Error::new(
+                    ErrorKind::InvalidData,
+                    msg_str!("Unsupported save entry"),
+                ));
             }
         }
         Ok(())
@@ -301,7 +306,10 @@ pub fn before_change(
     if active_real != project_real.join(active.strip_prefix(project).map_err(io::Error::other)?)
         || source_real != active_real.join(SAVE_PATH)
     {
-        return Err(io::Error::new(ErrorKind::InvalidData, "Redirected active save folder"));
+        return Err(io::Error::new(
+            ErrorKind::InvalidData,
+            msg_str!("Redirected active save folder"),
+        ));
     }
     let before = fingerprint(&source)?;
     if !before.values().any(Option::is_some) {
@@ -312,7 +320,10 @@ pub fn before_change(
     if root.canonicalize()? != workspace.canonicalize()?.join("checkpoints")
         || root.canonicalize()?.starts_with(&source_real)
     {
-        return Err(io::Error::new(ErrorKind::InvalidInput, "Unsafe checkpoint destination"));
+        return Err(io::Error::new(
+            ErrorKind::InvalidInput,
+            msg_str!("Unsafe checkpoint destination"),
+        ));
     }
     let id = SystemTime::now()
         .duration_since(UNIX_EPOCH)
@@ -325,10 +336,16 @@ pub fn before_change(
     let result = (|| {
         copy_tree(&source, &pending)?;
         if fingerprint(&pending)? != before || fingerprint(&source)? != before {
-            return Err(io::Error::new(ErrorKind::InvalidData, "Save changed during backup"));
+            return Err(io::Error::new(
+                ErrorKind::InvalidData,
+                msg_str!("Save changed during backup"),
+            ));
         }
         if destination.try_exists()? {
-            return Err(io::Error::new(ErrorKind::AlreadyExists, "Checkpoint already exists"));
+            return Err(io::Error::new(
+                ErrorKind::AlreadyExists,
+                msg_str!("Checkpoint already exists"),
+            ));
         }
         fs::rename(&pending, &destination)?;
         Ok(Some(destination))
@@ -348,7 +365,10 @@ mod tests {
         let root = std::env::temp_dir().join(format!(
             "vilauncher-backup-{}-{}",
             std::process::id(),
-            SystemTime::now().duration_since(UNIX_EPOCH).map_err(io::Error::other)?.as_nanos()
+            SystemTime::now()
+                .duration_since(UNIX_EPOCH)
+                .map_err(io::Error::other)?
+                .as_nanos()
         ));
         fs::create_dir(&root)?;
         let result = (|| {
