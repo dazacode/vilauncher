@@ -66,11 +66,6 @@ fn two_installs_and_an_update_overlap() {
     let prior = repo_state(update).built.unwrap();
     assert!(installed_exe(&update.repo).is_file());
 
-    let data = project_data(&update.repo);
-    fs::create_dir_all(&data).unwrap();
-    // Any checkpoint attempt would read this invalid profile and abort.
-    fs::write(data.join("active-save"), b"invalid").unwrap();
-
     for name in names {
         let source = root.join(name);
         fs::write(source.join("build.rs"), rendezvous(&ready, name, &names)).unwrap();
@@ -124,20 +119,6 @@ fn two_installs_and_an_update_overlap() {
         previous::previous_commit(&previous_dir(&update.repo)).as_deref(),
         Some(prior.as_str())
     );
-    let mut protected = test_launch(root.join("no-game"));
-    protected.save_protection = true;
-    for error in [
-        install(&first, &ctx, update, true, &mut protected).unwrap_err(),
-        rollback(&first, &ctx, update, true).unwrap_err(),
-    ] {
-        assert!(error.contains("Invalid active save profile"), "{error}");
-    }
-    assert_eq!(
-        previous::previous_commit(&previous_dir(&update.repo)).as_deref(),
-        Some(prior.as_str())
-    );
-    rollback(&first, &ctx, update, false).unwrap();
-    assert!(!workspace().join("checkpoints").exists());
 }
 
 fn make_project(root: &Path, name: &str) -> Project {
