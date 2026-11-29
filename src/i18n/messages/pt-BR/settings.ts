@@ -136,6 +136,12 @@ export default {
     access: "Permitir que agentes de IA ajudem nas compilações",
     hint: "Desativado por padrão. Os agentes podem ler logs e, quando você confirmar, aplicar patches. Veja a seção 'Agent tools' do README.",
   },
+  psPads: {
+    title: "Controles de PS4 e PS5",
+    description: "DualShock 4, DualSense e DualSense Edge funcionam como controles de Xbox em todos os projetos, por USB ou Bluetooth, com analógicos e gatilhos analógicos e vibração. Sem Steam Input nem DS4Windows.",
+    on: "Usar controles de PS4 e PS5",
+    onHint: "Ativado por padrão. A cada Jogar, o launcher coloca seu próprio xinput1_4.dll ao lado do programa do projeto; desativado, Jogar o remove. Um xinput1_4.dll próprio do projeto nunca é substituído.",
+  },
   controllerKeys: {
     title: "Teclas do controle",
     description: "O VIctory lê um controle pelo teclado quando nenhum controle está conectado. Aqui você pode dar outra tecla a qualquer comando dele.",

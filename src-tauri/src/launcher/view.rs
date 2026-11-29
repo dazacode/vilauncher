@@ -59,6 +59,14 @@ pub(crate) struct ControllerKeysView {
     controls: Vec<ControlView>,
 }
 
+/// The PS4/PS5 controller bridge (pad_bridge.rs).
+#[derive(Serialize)]
+pub(crate) struct PsPadsView {
+    on: bool,
+    /// This launcher carries the bridge (Windows).
+    available: bool,
+}
+
 #[derive(Serialize)]
 pub(crate) struct ControlView {
     id: &'static str,
@@ -258,6 +266,7 @@ struct SettingsView {
     agent_access: bool,
     controller_keys: ControllerKeysView,
     mods: Option<ModsView>,
+    ps_pads: PsPadsView,
     acknowledged: Vec<String>,
     /// Projects (repo) the player said they trust before their first install.
     trusted: Vec<String>,
@@ -469,6 +478,10 @@ impl App {
                 agent_access: self.saved.agent_access,
                 controller_keys: controller_keys_view(&self.saved),
                 mods: mods_view(),
+                ps_pads: PsPadsView {
+                    on: !self.saved.ps_pads_off,
+                    available: crate::pad_bridge::available(),
+                },
                 acknowledged: self.saved.acknowledged.clone(),
                 trusted: self.saved.trusted.clone(),
                 language: self.saved.language.clone(),
