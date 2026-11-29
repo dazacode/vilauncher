@@ -128,6 +128,8 @@ impl Project {
 #[serde(default)]
 pub(crate) struct Saved {
     game_dir: String,
+    /// Optional HTTP proxy for network access, applied when the launcher starts.
+    proxy_url: String,
     /// "8 GB graphics card fix": smaller textures and a grey stand-in for missing ones.
     fix_8gb: bool,
     /// "Brighter shadows": a constant ambient light where ray tracing does not run.
@@ -204,6 +206,100 @@ pub(crate) struct Saved {
 
 /// The legal notice's version: raised when its text changes in a way that needs a new yes.
 pub(crate) const NOTICE_VERSION: u32 = 2;
+
+/// Whether a port is written out. `Url::port` leaves out the scheme's own one, 80.
+fn has_port(url: &str) -> bool {
+    url.trim_end_matches('/')
+        .rsplit_once(':')
+        .and_then(|(_, port)| port.parse::<u16>().ok())
+        .is_some_and(|port| port > 0)
+}
+
+fn valid_proxy(value: &str) -> bool {
+    let Ok(url) = url::Url::parse(value) else {
+        return false;
+    };
+    url.scheme() == "http"
+        && url.host_str().is_some()
+        && has_port(value)
+        && url.username().is_empty()
+        && url.password().is_none()
+        && url.path() == "/"
+        && url.query().is_none()
+        && url.fragment().is_none()
+        && ureq::Proxy::new(value).is_ok()
+}
+
+/// Sends what this process and its children (Git, Cargo) download through the proxy.
+fn apply_proxy(proxy: &str) {
+    if !valid_proxy(proxy) {
+        return;
+    }
+    for key in [
+        "ALL_PROXY",
+        "all_proxy",
+        "HTTPS_PROXY",
+        "https_proxy",
+        "HTTP_PROXY",
+        "http_proxy",
+    ] {
+        std::env::set_var(key, proxy);
+    }
+}
+
+#[cfg(all(test, windows))]
+#[test]
+fn downloads_go_through_the_proxy() {
+    use std::io::{Read, Write};
+    let name = "launcher::downloads_go_through_the_proxy";
+    if parallel_install_tests::in_own_process("VILAUNCHER_TEST_PROXY_ROOT", name).is_none() {
+        return;
+    }
+    std::env::remove_var("GIT_ALLOW_PROTOCOL");
+    let server = std::net::TcpListener::bind("127.0.0.1:0").unwrap();
+    apply_proxy(&format!("http://{}", server.local_addr().unwrap()));
+    let (seen, requests) = std::sync::mpsc::channel();
+    std::thread::spawn(move || {
+        for client in server.incoming() {
+            let mut client = client.unwrap();
+            let mut bytes = [0; 2048];
+            let read = client.read(&mut bytes).unwrap_or(0);
+            let text = String::from_utf8_lossy(&bytes[..read]).into_owned();
+            let _ = seen.send(text.lines().next().unwrap_or_default().to_owned());
+            let _ = client.write_all(b"HTTP/1.1 502 Bad Gateway\r\nContent-Length: 0\r\n\r\n");
+        }
+    });
+    // Names that do not exist: only the proxy can be asked for them.
+    let asked = |host: &str| {
+        let request = requests
+            .recv_timeout(std::time::Duration::from_secs(20))
+            .unwrap_or_else(|_| panic!("the proxy was not asked for {host}"));
+        assert!(request.contains(host), "{request}");
+        while requests.try_recv().is_ok() {}
+    };
+    assert!(fetch_list("Test", "https://list.invalid/projects.json").is_err());
+    asked("list.invalid");
+    let git = Command::new("git")
+        .args(["ls-remote", "https://git.invalid/a/b"])
+        .output()
+        .unwrap();
+    assert!(!git.status.success());
+    asked("git.invalid");
+}
+
+#[test]
+fn proxy_address_requires_plain_http_host_and_port() {
+    assert!(valid_proxy("http://127.0.0.1:7890"));
+    assert!(valid_proxy("http://127.0.0.1:7890/"));
+    assert!(valid_proxy("http://proxy.example:80"));
+    assert!(valid_proxy("http://[::1]:80"));
+    assert!(!valid_proxy("http://[::1]"));
+    assert!(!valid_proxy("http://localhost:0"));
+    assert!(!valid_proxy("http://user:pass@localhost:7890"));
+    assert!(!valid_proxy("https://localhost:7890"));
+    assert!(!valid_proxy("http://localhost:7890/path"));
+    assert!(!valid_proxy("http://localhost"));
+}
 
 #[derive(Clone, Serialize, Deserialize)]
 pub(crate) struct LaunchPreset {
@@ -1992,6 +2088,9 @@ impl App {
     }
 
     pub(crate) fn new(ctx: Ctx, mut saved: Saved) -> App {
+        // Configure before any updater or project-list request starts. A changed proxy
+        // is picked up on the next launch, so active jobs keep one network route.
+        apply_proxy(&saved.proxy_url);
         crate::controller_keys::configure(saved.controller_keys_on, &saved.controller_key_bindings);
         if saved.render_scale <= 0.0 {
             saved.render_scale = 0.5;
