@@ -1,4 +1,4 @@
-import { BadgeCheck, LayoutGrid, Plus, Search, Settings2, SlidersHorizontal, Star } from "lucide-react"
+import { BadgeCheck, CheckCircle2, LayoutGrid, Plus, Search, Settings2, SlidersHorizontal, Star } from "lucide-react"
 import { motion } from "motion/react"
 import { memo, useCallback, useEffect, useId, useMemo, useRef, useState } from "react"
 import { Popover } from "radix-ui"
@@ -20,6 +20,7 @@ import type { Project, Snapshot, SystemInfo } from "@/lib/types"
 import { cn } from "@/lib/utils"
 import { Brand } from "./brand"
 import { LauncherUpdate } from "@/features/shared/launcher-update"
+import { BulkCard, PickBar, pickable, UpdateAll } from "./bulk"
 import { JobCard } from "./job-card"
 import { Bone, SidebarSkeleton } from "./skeleton"
 
@@ -134,6 +135,7 @@ export function Sidebar() {
             <Button size="sm" className="mt-2" onClick={() => void run({ type: "refresh_projects" })}>{t("common.retry")}</Button>
           </div>
         )}
+        {snap && !query && <UpdateAll />}
         {snap &&
           sections.map((s) => (
             <Section key={s.id} title={t(`shell.list.sections.${s.id}`)}>
@@ -165,6 +167,8 @@ export function Sidebar() {
       </div>
       <div className="space-y-2 border-t border-line px-2 py-3">
         <LauncherUpdate />
+        <PickBar />
+        <BulkCard />
         <JobCard />
         {!screenshot && (
           <Button variant="ghost" size="sm" className="w-full justify-start gap-3 px-2" onClick={() => open({ kind: "import" })}>
@@ -420,6 +424,8 @@ const Row = memo(function Row({ project: p, selected, job, system, site, tabbabl
   const t = useT()
   const alias = useAlias()(p)
   const setView = useStore((s) => s.setView)
+  const picked = useStore((s) => s.picked.includes(p.repo))
+  const togglePick = useStore((s) => s.togglePick)
   const working = !!job?.running
   let line: React.ReactNode
   let tone = "text-fg-3"
@@ -451,7 +457,13 @@ const Row = memo(function Row({ project: p, selected, job, system, site, tabbabl
       tabIndex={tabbable ? 0 : -1}
       onFocus={() => onFocus(p.repo)}
       aria-current={selected ? "true" : undefined}
-      onClick={() => {
+      aria-description={picked ? t("shell.bulk.picked", { count: 1 }) : undefined}
+      onClick={(e) => {
+        // Ctrl (or Cmd) + click picks installed projects for a bulk action.
+        if ((e.ctrlKey || e.metaKey) && pickable(p)) {
+          togglePick(p.repo)
+          return
+        }
         // A taken-down project has nothing to install: its page on VIPortLive explains it. An installed copy still plays.
         if (p.listing.nuked && !p.installed) {
           void openUrl(p.listing.id ? `${site}/projects/${p.listing.id}` : site)
@@ -466,7 +478,10 @@ const Row = memo(function Row({ project: p, selected, job, system, site, tabbabl
         <motion.span layoutId="sidebar-pick" className="absolute inset-0 rounded-md bg-fill-3" transition={{ type: "spring", duration: 0.28, bounce: 0.1 }} />
       )}
       <span className="absolute inset-0 rounded-md transition-colors duration-150 group-hover:bg-fill-1 group-active:bg-fill-2" />
-      <ProjectAvatar project={p} owner={alias.owner} size={32} className="relative" />
+      <span className="relative shrink-0">
+        <ProjectAvatar project={p} owner={alias.owner} size={32} />
+        {picked && <CheckCircle2 className="absolute -right-1 -bottom-1 size-4 rounded-full bg-accent text-white" />}
+      </span>
       <span className="relative min-w-0 flex-1">
         <span className="flex items-center gap-1">
           <Name text={alias.name} className={selected ? "text-fg" : "text-fg/90"} />
@@ -485,9 +500,16 @@ const Row = memo(function Row({ project: p, selected, job, system, site, tabbabl
   return (
     <RowMenu
       items={
-        <RowMenuItem onSelect={() => void run({ type: "set_favorite", repo: p.repo, on: !p.favorite })}>
-          <Star className={p.favorite ? "fill-current" : undefined} /> {t(p.favorite ? "library.menu.unfavorite" : "library.menu.favorite")}
-        </RowMenuItem>
+        <>
+          <RowMenuItem onSelect={() => void run({ type: "set_favorite", repo: p.repo, on: !p.favorite })}>
+            <Star className={p.favorite ? "fill-current" : undefined} /> {t(p.favorite ? "library.menu.unfavorite" : "library.menu.favorite")}
+          </RowMenuItem>
+          {pickable(p) && (
+            <RowMenuItem onSelect={() => togglePick(p.repo)}>
+              <CheckCircle2 /> {t(picked ? "shell.bulk.unpick" : "shell.bulk.pick")}
+            </RowMenuItem>
+          )}
+        </>
       }
     >
       {row}

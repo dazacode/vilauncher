@@ -166,5 +166,9 @@
   "Install the project first.": "請先安裝專案。",
   "Memory stack": "記憶體精簡修補",
   "Cuts VRAM and private memory with no change to what is drawn. On the author's RTX 5080 16 GB: VRAM about 12.6 GB down to 8.55 GB, private commit about 26 GB down to about 20.5 GB.": "降低顯示記憶體與私有記憶體用量，畫面完全不變。在作者的 RTX 5080 16 GB 上：顯示記憶體約從 12.6 GB 降到 8.55 GB，私有提交約從 26 GB 降到約 20.5 GB。",
-  "Turning this on commits the memory stack's patches to a vilauncher/memory-stack branch of this project, then switches the project to that branch. It only applies if the project is close to the stack's base (e94251a). Forks that have moved further do not take the patches: the launcher says so and changes nothing. The first run after turning it on makes the shaders again (minutes of missing draws). Turning it off goes back to the project's own branch.": "開啟後，記憶體精簡修補程式會提交到這個專案的 vilauncher/memory-stack 分支，並把專案切換到該分支。只有接近修補程式基準（e94251a）的專案才能套用。差異更大的分支無法套用這些修補程式：啟動器會說明原因，且不做任何變更。開啟後第一次執行會重新產生著色器（會有幾分鐘缺少畫面）。關閉後會回到專案原本的分支。"
+  "Turning this on commits the memory stack's patches to a vilauncher/memory-stack branch of this project, then switches the project to that branch. It only applies if the project is close to the stack's base (e94251a). Forks that have moved further do not take the patches: the launcher says so and changes nothing. The first run after turning it on makes the shaders again (minutes of missing draws). Turning it off goes back to the project's own branch.": "開啟後，記憶體精簡修補程式會提交到這個專案的 vilauncher/memory-stack 分支，並把專案切換到該分支。只有接近修補程式基準（e94251a）的專案才能套用。差異更大的分支無法套用這些修補程式：啟動器會說明原因，且不做任何變更。開啟後第一次執行會重新產生著色器（會有幾分鐘缺少畫面）。關閉後會回到專案原本的分支。",
+  "No project was chosen.": "沒有選取任何專案。",
+  "It is not installed by VILauncher.": "它不是由 VILauncher 安裝的。",
+  "There is no update for it.": "它沒有更新。",
+  "It has no shaders to warm up.": "它沒有可預先編譯的著色器。"
 }

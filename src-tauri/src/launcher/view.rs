@@ -23,6 +23,7 @@ pub(crate) struct Snapshot {
     tools: Option<ToolsView>,
     job: JobView,
     active_builds: usize,
+    bulk: Option<BulkView>,
     updater: UpdaterView,
     pending_move: Option<(String, String)>,
     presets: Vec<LaunchPreset>,
@@ -292,6 +293,44 @@ struct ToolsView {
     missing: Vec<String>,
 }
 
+/// The queue of the same job for several projects (bulk.rs).
+#[derive(Serialize)]
+struct BulkView {
+    kind: super::bulk::BulkKind,
+    running: bool,
+    total: usize,
+    done: usize,
+    waiting: usize,
+    failed: Vec<BulkFailureView>,
+}
+
+#[derive(Serialize)]
+struct BulkFailureView {
+    repo: String,
+    /// Why it was not started, translated; none: its job failed, see its log.
+    reason: Option<String>,
+}
+
+impl From<&super::bulk::Bulk> for BulkView {
+    fn from(bulk: &super::bulk::Bulk) -> Self {
+        Self {
+            kind: bulk.kind,
+            running: bulk.running(),
+            total: bulk.total,
+            done: bulk.done,
+            waiting: bulk.waiting.len(),
+            failed: bulk
+                .failed
+                .iter()
+                .map(|failure| BulkFailureView {
+                    repo: failure.repo.clone(),
+                    reason: localize_opt(failure.reason.as_deref()),
+                })
+                .collect(),
+        }
+    }
+}
+
 #[derive(Serialize)]
 struct JobView {
     running: bool,
@@ -465,6 +504,7 @@ impl App {
             }),
             job,
             active_builds: self.builds.running(),
+            bulk: self.bulk.as_ref().map(BulkView::from),
             updater: self.updater_view(),
             pending_move: self
                 .pending_move
@@ -713,7 +753,7 @@ impl App {
     }
 
     /// Whether `p` is installed, from disk, looked up again every 2 seconds.
-    fn installed_on_disk(&self, p: &Project) -> bool {
+    pub(super) fn installed_on_disk(&self, p: &Project) -> bool {
         let mut cache = self.installed_cache.lock().unwrap();
         if let Some((at, installed)) = cache.get(&p.repo) {
             if at.elapsed().as_secs_f32() < 2.0 {
@@ -740,6 +780,7 @@ impl App {
             self.apply_job_results(&job);
         }
         self.apply_job_results(&self.job.clone());
+        self.advance_bulk();
         let found = {
             let mut finding = self.finding.lock().unwrap();
             if matches!(*finding, Some(Some(_))) {

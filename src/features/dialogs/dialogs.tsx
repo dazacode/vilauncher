@@ -1,4 +1,4 @@
-import { AlertTriangle, Check, CheckCircle2, Download, FileArchive, FolderOpen, Link2, Plus, Search, Star, Trash2 } from "lucide-react"
+import { AlertTriangle, Check, CheckCircle2, Download, FileArchive, FolderOpen, Link2, Plus, Search, Star, Trash2, X } from "lucide-react"
 import { useEffect, useState } from "react"
 import { toast } from "sonner"
 import { Button } from "@/components/ui/button"
@@ -11,7 +11,7 @@ import { ResponsibilityDialog } from "@/features/shared/responsibility"
 import { formatList, useT } from "@/i18n"
 import { pickFile, pickFolder, saveFile } from "@/lib/api"
 import { allProjects, run, useAlias, useStore } from "@/lib/store"
-import type { PlayChoice, PlayNext, SaveOption, SavesList } from "@/lib/types"
+import type { BulkKind, PlayChoice, PlayNext, SaveOption, SavesList } from "@/lib/types"
 import { cn } from "@/lib/utils"
 import { NoticeDialog } from "./notice-dialog"
 
@@ -26,6 +26,7 @@ export function Dialogs() {
     <>
       <ImportDialog open={dialog?.kind === "import"} onClose={close} />
       {dialog?.kind === "uninstall" && <UninstallDialog repo={dialog.repo} onClose={close} />}
+      {dialog?.kind === "bulk" && <BulkDialog action={dialog.action} repos={dialog.repos} onClose={close} />}
       {dialog?.kind === "setup" && <SetupDialog repo={dialog.repo} onClose={close} />}
       {dialog?.kind === "saves" && <SavesDialog repo={dialog.repo} onClose={close} />}
       {dialog?.kind === "presets" && <PresetsDialog repo={dialog.repo} choice={dialog.choice} onClose={close} />}
@@ -33,6 +34,53 @@ export function Dialogs() {
       <ImportErrorDialog />
       <NoticeDialog />
     </>
+  )
+}
+
+/** Confirms a bulk action: every project it is about, each of which can be taken off the list. */
+function BulkDialog({ action, repos, onClose }: { action: BulkKind; repos: string[]; onClose(): void }) {
+  const t = useT()
+  const alias = useAlias()
+  const [chosen, setChosen] = useState(repos)
+  const clearPicks = useStore((s) => s.clearPicks)
+  const projects = useStore((s) => s.snap!)
+  const rows = allProjects(projects).filter((p) => chosen.includes(p.repo))
+  const go = async () => {
+    onClose()
+    clearPicks()
+    await run({ type: "start_bulk", kind: action, repos: chosen })
+  }
+  return (
+    <Dialog
+      open
+      onOpenChange={(o) => !o && onClose()}
+      title={t(`dialogs.bulk.title.${action}`)}
+      description={t(`dialogs.bulk.description.${action}`)}
+      footer={
+        <>
+          <Button variant={action === "uninstall" ? "danger" : "primary"} disabled={rows.length === 0} onClick={() => void go()}>
+            {t("common.confirm")}
+          </Button>
+          <Button variant="ghost" onClick={onClose}>{t("dialogs.bulk.back")}</Button>
+        </>
+      }
+    >
+      <ul className="max-h-64 space-y-1 overflow-y-auto">
+        {rows.map((p) => (
+          <li key={p.repo} className="flex h-9 items-center gap-2 rounded-md bg-fill-1 pr-1 pl-3">
+            <span className="min-w-0 flex-1 truncate text-body text-fg">{alias(p).name}</span>
+            <Button
+              variant="ghost"
+              size="icon"
+              aria-label={t("dialogs.bulk.remove", { name: alias(p).name })}
+              onClick={() => setChosen((list) => list.filter((repo) => repo !== p.repo))}
+            >
+              <X />
+            </Button>
+          </li>
+        ))}
+      </ul>
+    </Dialog>
   )
 }
 

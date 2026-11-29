@@ -166,5 +166,9 @@
   "Install the project first.": "请先安装项目。",
   "Memory stack": "内存精简补丁",
   "Cuts VRAM and private memory with no change to what is drawn. On the author's RTX 5080 16 GB: VRAM about 12.6 GB down to 8.55 GB, private commit about 26 GB down to about 20.5 GB.": "降低显存与私有内存用量，画面完全不变。在作者的 RTX 5080 16 GB 上：显存约从 12.6 GB 降到 8.55 GB，私有提交约从 26 GB 降到约 20.5 GB。",
-  "Turning this on commits the memory stack's patches to a vilauncher/memory-stack branch of this project, then switches the project to that branch. It only applies if the project is close to the stack's base (e94251a). Forks that have moved further do not take the patches: the launcher says so and changes nothing. The first run after turning it on makes the shaders again (minutes of missing draws). Turning it off goes back to the project's own branch.": "开启后，内存精简补丁会提交到这个项目的 vilauncher/memory-stack 分支，并把项目切换到该分支。只有接近补丁基准（e94251a）的项目才能应用。差异更大的分支无法应用这些补丁：启动器会说明原因，且不做任何更改。开启后第一次运行会重新生成着色器（会有几分钟缺少画面）。关闭后会回到项目原本的分支。"
+  "Turning this on commits the memory stack's patches to a vilauncher/memory-stack branch of this project, then switches the project to that branch. It only applies if the project is close to the stack's base (e94251a). Forks that have moved further do not take the patches: the launcher says so and changes nothing. The first run after turning it on makes the shaders again (minutes of missing draws). Turning it off goes back to the project's own branch.": "开启后，内存精简补丁会提交到这个项目的 vilauncher/memory-stack 分支，并把项目切换到该分支。只有接近补丁基准（e94251a）的项目才能应用。差异更大的分支无法应用这些补丁：启动器会说明原因，且不做任何更改。开启后第一次运行会重新生成着色器（会有几分钟缺少画面）。关闭后会回到项目原本的分支。",
+  "No project was chosen.": "没有选择任何项目。",
+  "It is not installed by VILauncher.": "它不是由 VILauncher 安装的。",
+  "There is no update for it.": "它没有更新。",
+  "It has no shaders to warm up.": "它没有可预编译的着色器。"
 }

@@ -53,6 +53,8 @@ const state = {
   addons: new Map<string, Set<string>>(),
   branches: new Map<string, string>(),
   notes: new Map<string, string>(),
+  bulk: null as Snapshot["bulk"],
+  updated: new Set<string>(),
   favorites: new Set<string>(params.get("favorites")?.split(",")),
   warm: false,
   notice: params.get("notice") !== "0",
@@ -107,7 +109,7 @@ function project(s: (typeof SAMPLE)[number], index: number): Project {
     installed,
     checking: false,
     built: installed ? "a1b2c3d4e5f6" : null,
-    update: installed && index === 4 ? "f00dbabe1234" : null,
+    update: installed && (index === 4 || params.has("updates")) && !state.updated.has(s.repo) ? "f00dbabe1234" : null,
     previous_build: installed && index === 4 ? "9a8b7c6d5e4f" : null,
     standalone: false,
     runnable: true,
@@ -188,6 +190,7 @@ function snapshot(): Snapshot {
       missing: state.toolsReady ? [] : [platform === "macos" ? "Xcode Command Line Tools" : "C++ build tools"],
     },
     active_builds: 0,
+    bulk: state.bulk && { ...state.bulk },
     job: {
       running: !!state.job,
       generation: 0,
@@ -267,6 +270,38 @@ async function act(a: Action): Promise<unknown> {
         state.log.push("Finished release profile")
         changed()
       }, 3200)
+      break
+    case "start_bulk": {
+      if (a.repos.length === 0) throw new Error("No project was chosen.")
+      const queue = [...a.repos]
+      const bulk = { kind: a.kind, running: true, total: queue.length, done: 0, waiting: queue.length, failed: [] as { repo: string; reason: string | null }[] }
+      state.bulk = bulk
+      const next = () => {
+        const repo = bulk.waiting > 0 ? queue.shift() : undefined
+        if (!repo) {
+          bulk.running = false
+          changed()
+          return
+        }
+        bulk.waiting = queue.length
+        changed()
+        setTimeout(() => {
+          // The mock's second project fails, so a failure can be seen.
+          if (bulk.done + bulk.failed.length === 1) bulk.failed.push({ repo, reason: null })
+          else {
+            bulk.done++
+            if (a.kind === "uninstall") state.installed.delete(repo)
+            if (a.kind === "update") state.updated.add(repo)
+          }
+          next()
+        }, 900)
+      }
+      next()
+      break
+    }
+    case "stop_bulk":
+      if (state.bulk?.running) state.bulk.waiting = 0
+      else state.bulk = null
       break
     case "set_favorite":
       if (a.on) state.favorites.add(a.repo)

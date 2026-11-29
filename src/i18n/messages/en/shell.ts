@@ -55,6 +55,20 @@ export default {
     notMeasured: "Not measured yet",
     verified: "Verified",
   },
+  /** Several projects at once: the selection, its queue and "Update all". */
+  bulk: {
+    updateAll: "Update all ({count})",
+    toolbar: "Selected projects",
+    picked: { one: "{count} selected", other: "{count} selected" },
+    clear: "Clear selection",
+    pick: "Select",
+    unpick: "Unselect",
+    action: { update: "Update", warm: "Warm up shaders", uninstall: "Uninstall" },
+    running: { update: "Updating {at} of {total}", warm: "Warming up {at} of {total}", uninstall: "Uninstalling {at} of {total}" },
+    finished: "Finished: {done} of {total}",
+    failed: "{name}: failed, see its log",
+    stopRest: "Stop the ones still waiting",
+  },
   job: {
     log: "Build log",
     dismiss: "Dismiss",
