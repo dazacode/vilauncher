@@ -19,6 +19,7 @@ export default {
     showAllCards: "显示所有显卡",
     import: "导入仓库或构建版本",
     sections: {
+      favorites: "收藏",
       custom: "你的仓库",
       installed: "已安装",
       all: "全部项目",
@@ -52,6 +53,19 @@ export default {
     byLink: "通过链接添加",
     notMeasured: "尚未测量",
     verified: "已验证",
+  },
+  bulk: {
+    updateAll: "全部更新（{count}）",
+    toolbar: "已选择的项目",
+    picked: { other: "已选择 {count} 个" },
+    clear: "清除选择",
+    pick: "选择",
+    unpick: "取消选择",
+    action: { update: "更新", warm: "预编译着色器", uninstall: "卸载" },
+    running: { update: "正在更新第 {at} 个，共 {total} 个", warm: "正在预编译第 {at} 个，共 {total} 个", uninstall: "正在卸载第 {at} 个，共 {total} 个" },
+    finished: "已完成：{done}/{total}",
+    failed: "{name}：失败，请查看它的日志",
+    stopRest: "停止仍在等待的项目",
   },
   job: {
     log: "构建日志",

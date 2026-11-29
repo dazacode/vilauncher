@@ -19,6 +19,9 @@ use std::sync::{Arc, Mutex};
 use std::time::Instant;
 
 mod actions;
+mod bulk;
+#[cfg(all(test, windows))]
+mod bulk_tests;
 #[cfg(all(test, windows))]
 mod parallel_install_tests;
 mod presets;
@@ -125,6 +128,8 @@ impl Project {
 #[serde(default)]
 pub(crate) struct Saved {
     game_dir: String,
+    /// Optional HTTP proxy for network access, applied when the launcher starts.
+    proxy_url: String,
     /// "8 GB graphics card fix": smaller textures and a grey stand-in for missing ones.
     fix_8gb: bool,
     /// "Brighter shadows": a constant ambient light where ray tracing does not run.
@@ -153,6 +158,9 @@ pub(crate) struct Saved {
     /// Without one, the project's own branch from the feed is used.
     branches: Vec<(String, String)>,
     selected: Option<String>,
+    /// Favourite projects, by `project_key`.
+    #[serde(default, skip_serializing_if = "Vec::is_empty")]
+    favorites: Vec<String>,
     custom: Vec<Project>,
     /// Installed projects as the list last had them, kept after VIPortLive drops or takes them down.
     #[serde(default, skip_serializing_if = "Vec::is_empty")]
@@ -932,6 +940,8 @@ pub(crate) struct App {
     pub(crate) job: Arc<Mutex<Job>>,
     builds: ProjectBuilds,
     next_generation: u64,
+    /// The same job for several projects, one after another.
+    pub(crate) bulk: Option<bulk::Bulk>,
     files: Vec<(&'static str, bool)>,
     files_for: String,
     /// A new install folder waiting for "move the projects there?" (from, to).
@@ -1070,6 +1080,30 @@ pub(crate) fn valid_branch(name: &str) -> bool {
         && name
             .bytes()
             .all(|byte| byte.is_ascii_alphanumeric() || b"._/-".contains(&byte))
+}
+
+/// Adds or removes a favourite; adding twice keeps one.
+fn set_favorite(favorites: &mut Vec<String>, repo: &str, on: bool) {
+    let key = project_key(repo);
+    favorites.retain(|favorite| *favorite != key);
+    if on {
+        favorites.push(key);
+    }
+}
+
+#[test]
+fn a_favorite_is_kept_once_whatever_the_case_of_its_repo() {
+    let mut favorites = Vec::new();
+    set_favorite(&mut favorites, "Owner/Build", true);
+    set_favorite(&mut favorites, "owner/build", true);
+    set_favorite(&mut favorites, "https://example.com/A.git", true);
+    assert_eq!(favorites, ["owner/build", "https://example.com/A.git"]);
+    set_favorite(&mut favorites, "OWNER/build", false);
+    set_favorite(&mut favorites, "owner/unknown", false);
+    assert_eq!(favorites, ["https://example.com/A.git"]);
+    // Settings written before favourites existed still load.
+    let saved: Saved = serde_json::from_str("{}").unwrap();
+    assert!(saved.favorites.is_empty());
 }
 
 fn project_key(repo: &str) -> String {
@@ -1928,12 +1962,9 @@ impl App {
         });
     }
 
-    pub(crate) fn new(ctx: Ctx, mut saved: Saved) -> App {
-        crate::controller_keys::configure(saved.controller_keys_on, &saved.controller_key_bindings);
-        if saved.render_scale <= 0.0 {
-            saved.render_scale = 0.5;
-        }
-        let mut app = App {
+    /// The launcher's state alone: nothing is looked up, on disk or online.
+    fn without_background(ctx: Ctx, saved: Saved) -> App {
+        App {
             saved,
             updater: updater::Updater::default(),
             streamline: Arc::new(Mutex::new(crate::streamline::Fetch::default())),
@@ -1941,6 +1972,7 @@ impl App {
             job: Arc::new(Mutex::new(Job::default())),
             builds: ProjectBuilds::default(),
             next_generation: 0,
+            bulk: None,
             files: Vec::new(),
             files_for: String::new(),
             pending_move: None,
@@ -1953,12 +1985,27 @@ impl App {
             last_auto_check: None,
             started: Instant::now(),
             find_error: None,
-            ctx: ctx.clone(),
+            ctx,
             installed_cache: Mutex::new(std::collections::HashMap::new()),
             reported_cache: Mutex::new(std::collections::HashMap::new()),
             system: Arc::new(Mutex::new(None)),
             system_languages: Vec::new(),
-        };
+        }
+    }
+
+    pub(crate) fn new(ctx: Ctx, mut saved: Saved) -> App {
+        // Configure before any updater or project-list request starts. A changed proxy
+        // is picked up on the next launch, so active jobs keep one network route.
+        if valid_proxy(&saved.proxy_url) {
+            for key in ["ALL_PROXY", "all_proxy", "HTTPS_PROXY", "https_proxy", "HTTP_PROXY", "http_proxy"] {
+                std::env::set_var(key, &saved.proxy_url);
+            }
+        }
+        crate::controller_keys::configure(saved.controller_keys_on, &saved.controller_key_bindings);
+        if saved.render_scale <= 0.0 {
+            saved.render_scale = 0.5;
+        }
+        let mut app = App::without_background(ctx.clone(), saved);
         app.apply_language();
         if !app.saved.defaults_set {
             app.saved.defaults_set = true;

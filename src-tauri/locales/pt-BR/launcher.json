@@ -166,5 +166,9 @@
   "CrossOver was not found in Applications.": "O CrossOver não foi encontrado em Aplicativos.",
   "The CrossOver bottle {bottle} was not found.": "A garrafa do CrossOver {bottle} não foi encontrada.",
   "The Wine program {wine} is not there.": "O programa do Wine {wine} não está lá.",
-  "{program} is a Windows program. Choose a runner (CrossOver or Wine) in Settings under Windows builds on this Mac, or build the project from source on macOS.": "{program} é um programa do Windows. Escolha um executor (CrossOver ou Wine) em Configurações, em Compilações do Windows neste Mac, ou compile o projeto a partir do código-fonte no macOS."
+  "{program} is a Windows program. Choose a runner (CrossOver or Wine) in Settings under Windows builds on this Mac, or build the project from source on macOS.": "{program} é um programa do Windows. Escolha um executor (CrossOver ou Wine) em Configurações, em Compilações do Windows neste Mac, ou compile o projeto a partir do código-fonte no macOS.",
+  "No project was chosen.": "Nenhum projeto foi escolhido.",
+  "It is not installed by VILauncher.": "Não foi instalado pelo VILauncher.",
+  "There is no update for it.": "Não há atualização para ele.",
+  "It has no shaders to warm up.": "Não tem shaders para preparar."
 }

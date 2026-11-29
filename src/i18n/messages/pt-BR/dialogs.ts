@@ -21,6 +21,16 @@ export default {
     titleUnknown: "Desinstalar este projeto?",
     description: "Isso exclui o download, a compilação e o cache de shaders do projeto. Seus saves ficam, e você pode instalar de novo depois.",
   },
+  bulk: {
+    title: { update: "Atualizar estes projetos?", warm: "Preparar os shaders destes projetos?", uninstall: "Desinstalar estes projetos?" },
+    description: {
+      update: "Um após o outro, cada projeto é baixado e compilado de novo: os scripts de compilação e o código dele rodam neste PC, e cada compilação leva vários minutos. Cada compilação anterior é mantida, para poder ser restaurada uma vez. Alterações sem commit na pasta de um projeto são salvas antes em um arquivo de patch. Seus saves não são alterados. Se um falhar, os outros continuam.",
+      warm: "Um após o outro, cada projeto traduz os shaders do jogo para o cache dele. A primeira vez leva minutos por projeto, ou horas se os pipelines da GPU estiverem ativados.",
+      uninstall: "Isso exclui o download, a compilação e o cache de shaders de cada projeto. Seus saves ficam, e você pode instalar de novo depois.",
+    },
+    remove: "Tirar {name} da lista",
+    back: "Voltar",
+  },
   move: {
     title: "Mover seus projetos instalados?",
     description: "Seus projetos e os saves deles estão na pasta antiga. Mover para outra unidade pode demorar.",

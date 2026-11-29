@@ -19,6 +19,7 @@ export default {
     showAllCards: "顯示所有顯示卡",
     import: "匯入儲存庫或建置版本",
     sections: {
+      favorites: "我的最愛",
       custom: "你的儲存庫",
       installed: "已安裝",
       all: "所有專案",
@@ -52,6 +53,19 @@ export default {
     byLink: "透過連結新增",
     notMeasured: "尚未測量",
     verified: "已驗證",
+  },
+  bulk: {
+    updateAll: "全部更新（{count}）",
+    toolbar: "已選取的專案",
+    picked: { other: "已選取 {count} 個" },
+    clear: "清除選取",
+    pick: "選取",
+    unpick: "取消選取",
+    action: { update: "更新", warm: "預先編譯著色器", uninstall: "解除安裝" },
+    running: { update: "正在更新第 {at} 個，共 {total} 個", warm: "正在預先編譯第 {at} 個，共 {total} 個", uninstall: "正在解除安裝第 {at} 個，共 {total} 個" },
+    finished: "已完成：{done}／{total}",
+    failed: "{name}：失敗，請查看它的記錄",
+    stopRest: "停止仍在等待的專案",
   },
   job: {
     log: "建置記錄",

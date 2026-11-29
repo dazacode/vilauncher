@@ -1,9 +1,10 @@
-import { BadgeCheck, LayoutGrid, Plus, Search, Settings2, SlidersHorizontal } from "lucide-react"
+import { BadgeCheck, CheckCircle2, LayoutGrid, Plus, Search, Settings2, SlidersHorizontal, Star } from "lucide-react"
 import { motion } from "motion/react"
 import { memo, useCallback, useEffect, useId, useMemo, useRef, useState } from "react"
 import { Popover } from "radix-ui"
 import { ProjectAvatar } from "@/components/art/project-avatar"
 import { Button } from "@/components/ui/button"
+import { RowMenu, RowMenuItem } from "@/components/ui/menu"
 import { Segmented } from "@/components/ui/segmented"
 import { Select } from "@/components/ui/select"
 import { Spinner } from "@/components/ui/spinner"
@@ -19,6 +20,7 @@ import type { Project, Snapshot, SystemInfo } from "@/lib/types"
 import { cn } from "@/lib/utils"
 import { Brand } from "./brand"
 import { LauncherUpdate } from "@/features/shared/launcher-update"
+import { BulkCard, PickBar, pickable, UpdateAll } from "./bulk"
 import { JobCard } from "./job-card"
 import { Bone, SidebarSkeleton } from "./skeleton"
 
@@ -133,6 +135,7 @@ export function Sidebar() {
             <Button size="sm" className="mt-2" onClick={() => void run({ type: "refresh_projects" })}>{t("common.retry")}</Button>
           </div>
         )}
+        {snap && !query && <UpdateAll />}
         {snap &&
           sections.map((s) => (
             <Section key={s.id} title={t(`shell.list.sections.${s.id}`)}>
@@ -164,6 +167,8 @@ export function Sidebar() {
       </div>
       <div className="space-y-2 border-t border-line px-2 py-3">
         <LauncherUpdate />
+        <PickBar />
+        <BulkCard />
         <JobCard />
         {!screenshot && (
           <Button variant="ghost" size="sm" className="w-full justify-start gap-3 px-2" onClick={() => open({ kind: "import" })}>
@@ -176,7 +181,8 @@ export function Sidebar() {
 }
 
 /**
- * The sidebar's groups: your repos, installed builds, and every other build in the list's order.
+ * The sidebar's groups: favourites, your repos, installed builds, and every other build in the list's order.
+ * A favourite is only in its own group.
  * There is no "recommended" group: fit is judged from memory figures that authors report, which
  * are too new and too uneven to rank builds on. A build that doesn't fit still shows its warning.
  */
@@ -190,9 +196,12 @@ function group(snap: Pick<Snapshot, "list" | "custom" | "settings">, query: stri
     const taken = s.show_nuked || !p.listing.nuked || p.installed
     return text && tier && taken && (filter === 1 ? card("nvidia") : filter === 2 ? card("amd") : true)
   }
-  const listed = sortProjects(snap.list.items.filter(keep), s.list_sort)
+  const favorites = [...snap.custom, ...snap.list.items].filter((p) => p.favorite && keep(p))
+  const rest = (p: Project) => !p.favorite && keep(p)
+  const listed = sortProjects(snap.list.items.filter(rest), s.list_sort)
   return [
-    { id: "custom" as const, rows: sortProjects(snap.custom.filter(keep), s.list_sort) },
+    { id: "favorites" as const, rows: sortProjects(favorites, s.list_sort) },
+    { id: "custom" as const, rows: sortProjects(snap.custom.filter(rest), s.list_sort) },
     { id: "installed" as const, rows: listed.filter((p) => p.installed) },
     { id: "all" as const, rows: listed.filter((p) => !p.installed) },
   ].filter((s) => s.rows.length > 0)
@@ -415,6 +424,8 @@ const Row = memo(function Row({ project: p, selected, job, system, site, tabbabl
   const t = useT()
   const alias = useAlias()(p)
   const setView = useStore((s) => s.setView)
+  const picked = useStore((s) => s.picked.includes(p.repo))
+  const togglePick = useStore((s) => s.togglePick)
   const working = !!job?.running
   let line: React.ReactNode
   let tone = "text-fg-3"
@@ -439,14 +450,20 @@ const Row = memo(function Row({ project: p, selected, job, system, site, tabbabl
     const detail = verdict.warning ?? (p.gpu.length ? gpuText(p.gpu) : null)
     line = [f != null ? `${f} fps` : null, detail].filter(Boolean).join(" · ") || t("shell.row.notMeasured")
   }
-  return (
+  const row = (
     <button
       type="button"
       data-row
       tabIndex={tabbable ? 0 : -1}
       onFocus={() => onFocus(p.repo)}
       aria-current={selected ? "true" : undefined}
-      onClick={() => {
+      aria-description={picked ? t("shell.bulk.picked", { count: 1 }) : undefined}
+      onClick={(e) => {
+        // Ctrl (or Cmd) + click picks installed projects for a bulk action.
+        if ((e.ctrlKey || e.metaKey) && pickable(p)) {
+          togglePick(p.repo)
+          return
+        }
         // A taken-down project has nothing to install: its page on VIPortLive explains it. An installed copy still plays.
         if (p.listing.nuked && !p.installed) {
           void openUrl(p.listing.id ? `${site}/projects/${p.listing.id}` : site)
@@ -461,7 +478,10 @@ const Row = memo(function Row({ project: p, selected, job, system, site, tabbabl
         <motion.span layoutId="sidebar-pick" className="absolute inset-0 rounded-md bg-fill-3" transition={{ type: "spring", duration: 0.28, bounce: 0.1 }} />
       )}
       <span className="absolute inset-0 rounded-md transition-colors duration-150 group-hover:bg-fill-1 group-active:bg-fill-2" />
-      <ProjectAvatar project={p} owner={alias.owner} size={32} className="relative" />
+      <span className="relative shrink-0">
+        <ProjectAvatar project={p} owner={alias.owner} size={32} />
+        {picked && <CheckCircle2 className="absolute -right-1 -bottom-1 size-4 rounded-full bg-accent text-white" />}
+      </span>
       <span className="relative min-w-0 flex-1">
         <span className="flex items-center gap-1">
           <Name text={alias.name} className={selected ? "text-fg" : "text-fg/90"} />
@@ -476,6 +496,24 @@ const Row = memo(function Row({ project: p, selected, job, system, site, tabbabl
         </span>
       )}
     </button>
+  )
+  return (
+    <RowMenu
+      items={
+        <>
+          <RowMenuItem onSelect={() => void run({ type: "set_favorite", repo: p.repo, on: !p.favorite })}>
+            <Star className={p.favorite ? "fill-current" : undefined} /> {t(p.favorite ? "library.menu.unfavorite" : "library.menu.favorite")}
+          </RowMenuItem>
+          {pickable(p) && (
+            <RowMenuItem onSelect={() => togglePick(p.repo)}>
+              <CheckCircle2 /> {t(picked ? "shell.bulk.unpick" : "shell.bulk.pick")}
+            </RowMenuItem>
+          )}
+        </>
+      }
+    >
+      {row}
+    </RowMenu>
   )
 })
 

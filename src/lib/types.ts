@@ -79,6 +79,8 @@ export interface Project {
   build_job: Snapshot["job"] | null
   render: number | null
   verified: boolean
+  /** The player marked it as a favourite. */
+  favorite: boolean
   summary: string
   /** What works, from the tracker. */
   highlights: string[]
@@ -237,6 +239,16 @@ export interface Snapshot {
     import_error: string | null
   }
   active_builds: number
+  /** The same job for several projects, one after another (src-tauri/src/launcher/bulk.rs). */
+  bulk: {
+    kind: BulkKind
+    running: boolean
+    total: number
+    done: number
+    waiting: number
+    /** `reason`: why it was not started; null: its job failed, see its log. */
+    failed: { repo: string; reason: string | null }[]
+  } | null
   updater: {
     state: "idle" | "checking" | "current" | "available" | "downloading" | "downloaded" | "failed"
     tag: string | null
@@ -250,6 +262,8 @@ export interface Snapshot {
   /** Null while the launcher is still looking. */
   system: SystemInfo | null
 }
+
+export type BulkKind = "update" | "warm" | "uninstall"
 
 /** What a job's stage is about (src-tauri/src/launcher/view.rs, `stage_kind`). */
 export type StageKind =
@@ -359,6 +373,9 @@ export type Action =
   | { type: "check_repo"; repo: string }
   | { type: "install"; repo: string }
   | { type: "later"; repo: string; remote: string }
+  | { type: "set_favorite"; repo: string; on: boolean }
+  | { type: "start_bulk"; kind: BulkKind; repos: string[] }
+  | { type: "stop_bulk" }
   | { type: "play"; repo: string }
   | { type: "confirm_preset"; repo: string; index: number | null }
   | { type: "start_with_save"; repo: string; choice: SaveChoice }

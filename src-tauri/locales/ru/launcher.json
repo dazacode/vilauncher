@@ -166,5 +166,9 @@
   "CrossOver was not found in Applications.": "CrossOver не найден в «Программах».",
   "The CrossOver bottle {bottle} was not found.": "Бутылка CrossOver {bottle} не найдена.",
   "The Wine program {wine} is not there.": "Программа Wine {wine} не найдена.",
-  "{program} is a Windows program. Choose a runner (CrossOver or Wine) in Settings under Windows builds on this Mac, or build the project from source on macOS.": "{program} — программа для Windows. Выберите слой совместимости (CrossOver или Wine) в Настройках в разделе «Сборки Windows на этом Mac» или соберите проект из исходников на macOS."
+  "{program} is a Windows program. Choose a runner (CrossOver or Wine) in Settings under Windows builds on this Mac, or build the project from source on macOS.": "{program} — программа для Windows. Выберите слой совместимости (CrossOver или Wine) в Настройках в разделе «Сборки Windows на этом Mac» или соберите проект из исходников на macOS.",
+  "No project was chosen.": "Проекты не выбраны.",
+  "It is not installed by VILauncher.": "Он установлен не через VILauncher.",
+  "There is no update for it.": "Обновлений для него нет.",
+  "It has no shaders to warm up.": "У него нет шейдеров для прогрева."
 }

@@ -19,6 +19,7 @@ export default {
     showAllCards: "Показать все видеокарты",
     import: "Импортировать проект",
     sections: {
+      favorites: "Избранное",
       custom: "Ваши репозитории",
       installed: "Установленные",
       all: "Все проекты",
@@ -58,6 +59,19 @@ export default {
     byLink: "Добавлен по ссылке",
     notMeasured: "Ещё не измерено",
     verified: "Проверено",
+  },
+  bulk: {
+    updateAll: "Обновить все ({count})",
+    toolbar: "Выбранные проекты",
+    picked: { one: "Выбран {count}", few: "Выбрано {count}", many: "Выбрано {count}", other: "Выбрано {count}" },
+    clear: "Снять выделение",
+    pick: "Выбрать",
+    unpick: "Снять выбор",
+    action: { update: "Обновить", warm: "Прогреть шейдеры", uninstall: "Удалить" },
+    running: { update: "Обновление {at} из {total}", warm: "Прогрев {at} из {total}", uninstall: "Удаление {at} из {total}" },
+    finished: "Готово: {done} из {total}",
+    failed: "{name}: ошибка, см. журнал проекта",
+    stopRest: "Отменить ожидающие",
   },
   job: {
     log: "Журнал сборки",

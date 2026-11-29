@@ -19,6 +19,7 @@ export default {
     showAllCards: "Afficher toutes les cartes",
     import: "Importer un dépôt ou un build",
     sections: {
+      favorites: "Favoris",
       custom: "Vos dépôts",
       installed: "Installés",
       all: "Tous les projets",
@@ -52,6 +53,19 @@ export default {
     byLink: "Ajouté par lien",
     notMeasured: "Pas encore mesuré",
     verified: "Vérifié",
+  },
+  bulk: {
+    updateAll: "Tout mettre à jour ({count})",
+    toolbar: "Projets sélectionnés",
+    picked: { one: "{count} sélectionné", other: "{count} sélectionnés" },
+    clear: "Effacer la sélection",
+    pick: "Sélectionner",
+    unpick: "Désélectionner",
+    action: { update: "Mettre à jour", warm: "Précompiler les shaders", uninstall: "Désinstaller" },
+    running: { update: "Mise à jour {at} sur {total}", warm: "Précompilation {at} sur {total}", uninstall: "Désinstallation {at} sur {total}" },
+    finished: "Terminé : {done} sur {total}",
+    failed: "{name} : échec, voir son journal",
+    stopRest: "Arrêter ceux qui attendent encore",
   },
   job: {
     log: "Journal de build",

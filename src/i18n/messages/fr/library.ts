@@ -24,6 +24,8 @@ export default {
     madeFor: "Conçu pour",
   },
   menu: {
+    favorite: "Ajouter aux favoris",
+    unfavorite: "Retirer des favoris",
     checkUpdates: "Rechercher des mises à jour",
     warm: "Précompiler les shaders",
     reinstall: "Réinstaller",

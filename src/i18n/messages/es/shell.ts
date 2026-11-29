@@ -19,6 +19,7 @@ export default {
     showAllCards: "Mostrar todas las tarjetas",
     import: "Importar un repo o compilación",
     sections: {
+      favorites: "Favoritos",
       custom: "Tus repos",
       installed: "Instalados",
       all: "Todos los proyectos",
@@ -52,6 +53,19 @@ export default {
     byLink: "Añadido por enlace",
     notMeasured: "Sin medir aún",
     verified: "Verificado",
+  },
+  bulk: {
+    updateAll: "Actualizar todo ({count})",
+    toolbar: "Proyectos seleccionados",
+    picked: { one: "{count} seleccionado", other: "{count} seleccionados" },
+    clear: "Quitar la selección",
+    pick: "Seleccionar",
+    unpick: "Quitar de la selección",
+    action: { update: "Actualizar", warm: "Precompilar shaders", uninstall: "Desinstalar" },
+    running: { update: "Actualizando {at} de {total}", warm: "Precompilando {at} de {total}", uninstall: "Desinstalando {at} de {total}" },
+    finished: "Terminado: {done} de {total}",
+    failed: "{name}: falló, consulta su registro",
+    stopRest: "Detener los que aún esperan",
   },
   job: {
     log: "Registro de compilación",

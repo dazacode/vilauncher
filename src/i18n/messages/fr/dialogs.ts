@@ -21,6 +21,16 @@ export default {
     titleUnknown: "Désinstaller ce projet ?",
     description: "Cela supprime son téléchargement, son build et son cache de shaders. Vos sauvegardes restent, et vous pourrez le réinstaller plus tard.",
   },
+  bulk: {
+    title: { update: "Mettre à jour ces projets ?", warm: "Précompiler les shaders de ces projets ?", uninstall: "Désinstaller ces projets ?" },
+    description: {
+      update: "L’un après l’autre, chaque projet est téléchargé et compilé à nouveau : ses scripts de compilation et son code s’exécutent sur ce PC, et chaque compilation prend plusieurs minutes. Chaque version précédente est conservée, pour pouvoir être restaurée une fois. Les modifications non validées d’un dossier de projet sont d’abord enregistrées dans un fichier de correctif. Vos sauvegardes ne sont pas touchées. Si l’un échoue, les autres continuent.",
+      warm: "L’un après l’autre, chaque projet traduit les shaders du jeu dans son cache. La première fois prend des minutes par projet, et des heures si les pipelines GPU sont activés.",
+      uninstall: "Cela supprime le téléchargement, la version compilée et le cache de shaders de chaque projet. Vos sauvegardes restent, et vous pourrez les réinstaller plus tard.",
+    },
+    remove: "Retirer {name} de la liste",
+    back: "Retour",
+  },
   move: {
     title: "Déplacer vos projets installés ?",
     description: "Vos projets et leurs sauvegardes se trouvent dans l’ancien dossier. Les déplacer vers un autre disque peut prendre un certain temps.",
