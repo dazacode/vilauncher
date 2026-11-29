@@ -46,24 +46,26 @@ export function PickBar() {
     { kind: "uninstall", icon: <Trash2 />, off: false },
   ] as const
   return (
-    <div role="toolbar" aria-label={t("shell.bulk.toolbar")} className="flex items-center gap-1 rounded-lg border border-line bg-fill-2 py-1.5 pr-1.5 pl-3">
-      <p className="min-w-0 flex-1 truncate text-secondary text-fg">{t("shell.bulk.picked", { count: projects.length })}</p>
-      {actions.map(({ kind, icon, off }) => {
-        const repos = bulkTargets(kind, projects).map((p) => p.repo)
-        const label = t(`shell.bulk.action.${kind}`)
-        return (
-          <Tooltip key={kind} label={label} side="top">
-            <Button variant="ghost" size="icon" aria-label={label} disabled={off || repos.length === 0 || snap.bulk?.running} onClick={() => open({ kind: "bulk", action: kind, repos })}>
-              {icon}
-            </Button>
-          </Tooltip>
-        )
-      })}
-      <Tooltip label={t("shell.bulk.clear")} side="top">
-        <Button variant="ghost" size="icon" aria-label={t("shell.bulk.clear")} onClick={clear}>
-          <X />
-        </Button>
-      </Tooltip>
+    <div role="toolbar" aria-label={t("shell.bulk.toolbar")} className="rounded-lg border border-line bg-fill-2 px-3 pt-2.5 pb-1.5">
+      <p className="truncate text-secondary font-medium text-fg">{t("shell.bulk.picked", { count: projects.length })}</p>
+      <div className="-ml-2 mt-1 flex items-center gap-1">
+        {actions.map(({ kind, icon, off }) => {
+          const repos = bulkTargets(kind, projects).map((p) => p.repo)
+          const label = t(`shell.bulk.action.${kind}`)
+          return (
+            <Tooltip key={kind} label={label} side="top">
+              <Button variant="ghost" size="icon" aria-label={label} disabled={off || repos.length === 0 || snap.bulk?.running} onClick={() => open({ kind: "bulk", action: kind, repos })}>
+                {icon}
+              </Button>
+            </Tooltip>
+          )
+        })}
+        <Tooltip label={t("shell.bulk.clear")} side="top">
+          <Button variant="ghost" size="icon" className="ml-auto" aria-label={t("shell.bulk.clear")} onClick={clear}>
+            <X />
+          </Button>
+        </Tooltip>
+      </div>
     </div>
   )
 }
