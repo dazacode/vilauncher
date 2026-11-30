@@ -30,6 +30,24 @@ export interface ControllerKeys {
   controls: ControllerControl[]
 }
 
+/** One DLL in VIctory-NVIDIA's mods folder (src-tauri/src/mods.rs). */
+export interface ModEntry {
+  /** The name the game loads it by ("example.dll"), also while it is off. */
+  file: string
+  /** Its name in the folder now ("example.dll", or "example.dll.off" when off): what the actions take. */
+  entry: string
+  on: boolean
+  bytes: number
+}
+
+/** VIctory-NVIDIA's mods folder: every DLL in it is loaded at each start. */
+export interface ModsView {
+  folder: string
+  items: ModEntry[]
+  /** The game's own mouse and keyboard keys file (bindings.ini) is there. */
+  bindings: boolean
+}
+
 export interface ScriptOptions {
   ray_tracing: boolean
   probe_rays: boolean
@@ -209,10 +227,14 @@ export interface Snapshot {
     agent_access: boolean
     /** Warnings the player accepted. */
     acknowledged: ResponsibilityId[]
+    /** Projects (repo) the player said they trust, asked before each one's first install. */
+    trusted: string[]
     /** The player's language ("en", "zh-TW", "zh-CN"); null follows the system. */
     language: string | null
     /** Off by default: the keyboard drives the game's controller controls while victory.exe is in front. */
     controller_keys: ControllerKeys
+    /** VIctory-NVIDIA's mods folder; null where there is none (off Windows). */
+    mods: ModsView | null
   }
   files: {
     chosen: boolean
@@ -373,6 +395,7 @@ export type Action =
   | { type: "set_controller_keys"; on: boolean }
   | { type: "set_controller_key"; control: string; key: number | null }
   | { type: "acknowledge"; id: ResponsibilityId }
+  | { type: "trust_project"; repo: string }
   | { type: "uninstall"; repo: string }
   | { type: "stop" }
   | { type: "remove_custom"; repo: string }
@@ -412,7 +435,7 @@ export type Action =
   | { type: "choose_saves_dir"; path: string }
   | { type: "use_default_saves_dir" }
   | { type: "confirm_move"; answer: "move" | "keep" | "cancel" }
-  | { type: "open"; what: "project_folder" | "backgrounds" | "workspace" | "update" | "cache" | "saves"; repo?: string }
+  | { type: "open"; what: "project_folder" | "backgrounds" | "workspace" | "update" | "cache" | "saves" | "mods" | "bindings"; repo?: string }
   | { type: "export_log"; path: string; repo?: string }
   | { type: "check_update" }
   | { type: "download_update" }
@@ -425,6 +448,9 @@ export type Action =
   | { type: "accept_notice" }
   | { type: "storage_scan" }
   | { type: "clear_cache"; repo: string }
+  | { type: "mod_add"; path: string }
+  | { type: "mod_set_on"; entry: string; on: boolean }
+  | { type: "mod_remove"; entry: string }
   | { type: "get_nvidia_files" }
   | { type: "set_fsr_dll"; path: string | null }
   | { type: "set_mac_runner"; runner: MacRunnerChoice }

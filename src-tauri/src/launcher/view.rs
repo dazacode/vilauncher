@@ -82,6 +82,26 @@ fn controller_keys_view(saved: &super::Saved) -> ControllerKeysView {
     }
 }
 
+/// VIctory-NVIDIA's mods folder (mods.rs) and what is in it. None where there is none (off
+/// Windows).
+#[derive(Serialize)]
+pub(crate) struct ModsView {
+    folder: String,
+    items: Vec<crate::mods::Mod>,
+    /// `bindings.ini`, the game's own mouse and keyboard keys, is in the runtime's home.
+    bindings: bool,
+}
+
+fn mods_view() -> Option<ModsView> {
+    let home = crate::mods::victory_home()?;
+    let folder = home.join("mods");
+    Some(ModsView {
+        items: crate::mods::list(&folder),
+        folder: folder.display().to_string(),
+        bindings: home.join("bindings.ini").is_file(),
+    })
+}
+
 impl super::App {
     /// The advice that applies to a project on this PC now (known_problems.rs).
     fn advice_for(&self, repo: &str, switches: &str) -> Vec<AdviceView> {
@@ -238,7 +258,10 @@ struct SettingsView {
     save_protection: bool,
     agent_access: bool,
     controller_keys: ControllerKeysView,
+    mods: Option<ModsView>,
     acknowledged: Vec<String>,
+    /// Projects (repo) the player said they trust before their first install.
+    trusted: Vec<String>,
     /// The player's language choice; none: the system's.
     language: Option<String>,
 }
@@ -447,7 +470,9 @@ impl App {
                 save_protection: self.saved.save_protection,
                 agent_access: self.saved.agent_access,
                 controller_keys: controller_keys_view(&self.saved),
+                mods: mods_view(),
                 acknowledged: self.saved.acknowledged.clone(),
+                trusted: self.saved.trusted.clone(),
                 language: self.saved.language.clone(),
             },
             files: FilesView {
@@ -548,14 +573,17 @@ impl App {
     }
 
     fn updater_view(&self) -> UpdaterView {
+        // The release being installed, while it downloads, once it is ready and after a failure:
+        // the window shows the update card only for a release it can name.
+        let found = || self.updater.release.as_ref().map(|r| r.tag_name.clone());
         let (state, tag, error) = match &self.updater.state {
             UpdaterState::Idle => ("idle", None, None),
             UpdaterState::Checking => ("checking", None, None),
             UpdaterState::Current => ("current", None, None),
             UpdaterState::Available(release) => ("available", Some(release.tag_name.clone()), None),
-            UpdaterState::Downloading => ("downloading", None, None),
-            UpdaterState::Downloaded(_) => ("downloaded", None, None),
-            UpdaterState::Failed(error) => ("failed", None, Some(localize(error))),
+            UpdaterState::Downloading => ("downloading", found(), None),
+            UpdaterState::Downloaded(_) => ("downloaded", found(), None),
+            UpdaterState::Failed(error) => ("failed", found(), Some(localize(error))),
         };
         UpdaterView {
             state,
