@@ -17,6 +17,14 @@ mod macos;
 #[cfg(windows)]
 mod windows;
 
+#[cfg(windows)]
+pub(crate) use windows::is_reparse_point;
+
+#[cfg(not(windows))]
+pub(crate) fn is_reparse_point(_: &std::fs::Metadata) -> bool {
+    false
+}
+
 /// Whether a spawned program gets a console window. Windows: never (a
 /// detached console would flash); elsewhere a console is not a thing.
 pub(crate) fn configure_background_command(c: &mut Command) {
@@ -80,12 +88,7 @@ pub(crate) fn init_environment() {
 pub(crate) fn open_url(url: &str) -> Result<(), String> {
     #[cfg(windows)]
     {
-        // Explorer takes the link as one argument; no shell, so nothing in it is re-parsed.
-        Command::new("explorer.exe")
-            .arg(url)
-            .spawn()
-            .map(|_| ())
-            .map_err(|error| msg!("Could not open the link: {error}"))
+        windows::open_url(url).map_err(|error| msg!("Could not open the link: {error}"))
     }
     #[cfg(target_os = "macos")]
     {

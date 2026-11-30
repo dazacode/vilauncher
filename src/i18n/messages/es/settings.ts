@@ -3,6 +3,14 @@ import type { Translation } from "../../types"
 
 export default {
   title: "Configuración",
+  network: {
+    title: "Red",
+    description: "Proxy HTTP local para la lista de proyectos, descargas de Git, paquetes Rust y actualizaciones. Reinicia el lanzador después de guardar. Déjalo vacío para usar la conexión del sistema.",
+    proxy: "Proxy HTTP",
+    hint: "Ejemplo: http://127.0.0.1:7890. Usa un proxy de confianza y no incluyas una contraseña.",
+    save: "Guardar",
+    invalid: "Introduce una URL de proxy HTTP con host y puerto.",
+  },
   appearance: {
     title: "Apariencia",
     description: "Oscuro es el predeterminado. Claro y Sereno son planos, sin brillo. El aspecto se recuerda en este PC.",
@@ -128,6 +136,8 @@ export default {
     savesSharedHint: "Cada compilación juega desde esta carpeta, así que todas comparten las mismas partidas. Las partidas anteriores de cada compilación aún se pueden copiar desde el selector de partidas.",
     savesOwnHint: "Cada compilación guarda aquí sus propias partidas. Elige una carpeta para que todas compartan las mismas partidas.",
     savesOwn: "Una por compilación",
+    saveProtection: "Protección de partidas",
+    saveProtectionHint: "Verifica una copia de la partida activa antes de actualizar una compilación gestionada o volver a la anterior.",
     backgrounds: "Imágenes de fondo",
     backgroundsHint: "Pon aquí imágenes .jpg o .png y se mostrarán detrás de cada proyecto.",
   },

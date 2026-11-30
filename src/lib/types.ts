@@ -97,6 +97,10 @@ export interface Project {
   build_job: Snapshot["job"] | null
   render: number | null
   verified: boolean
+  /** The player marked it as a favourite. */
+  favorite: boolean
+  /** The player watches it. */
+  watched: boolean
   summary: string
   /** What works, from the tracker. */
   highlights: string[]
@@ -192,6 +196,7 @@ export interface Snapshot {
   custom: Project[]
   selected: string | null
   settings: {
+    proxy_url: string
     game_dir: string
     workspace: string
     install_dir_custom: boolean
@@ -223,6 +228,7 @@ export interface Snapshot {
     backgrounds_dir: string
     skip_update_warning: boolean
     /** Off by default. Turning it on needs the "agent-access" warning first. */
+    save_protection: boolean
     agent_access: boolean
     /** Warnings the player accepted. */
     acknowledged: ResponsibilityId[]
@@ -383,6 +389,8 @@ export type Action =
   | { type: "check_repo"; repo: string }
   | { type: "install"; repo: string }
   | { type: "later"; repo: string; remote: string }
+  | { type: "set_favorite"; repo: string; on: boolean }
+  | { type: "set_watched"; repo: string; on: boolean }
   | { type: "play"; repo: string }
   | { type: "confirm_preset"; repo: string; index: number | null }
   | { type: "start_with_save"; repo: string; choice: SaveChoice }
@@ -391,6 +399,7 @@ export type Action =
   | { type: "clear_shader_cache"; repo: string }
   | { type: "rollback"; repo: string }
   | { type: "set_update_warning"; show: boolean }
+  | { type: "set_save_protection"; enabled: boolean }
   | { type: "set_agent_access"; enabled: boolean }
   | { type: "set_controller_keys"; on: boolean }
   | { type: "set_ps_pads"; on: boolean }
@@ -408,7 +417,7 @@ export type Action =
   | { type: "find_game_files" }
   | {
       type: "set_settings"
-      patch: Partial<{ warm_before_play: boolean; warm_pipelines: boolean; launch_args: string; extra_env: string }>
+      patch: Partial<{ warm_before_play: boolean; warm_pipelines: boolean; launch_args: string; extra_env: string; proxy_url: string }>
     }
   | { type: "set_default_graphics"; graphics: Graphics }
   | { type: "set_project_graphics"; repo: string; graphics: Graphics | null }
@@ -458,3 +467,14 @@ export type Action =
   | { type: "clear_previous"; repo: string }
   | { type: "set_language"; language: string | null }
   | { type: "set_system_languages"; languages: string[] }
+
+export interface UpdateNotes {
+  base: string
+  head: string
+  url: string
+  total: number
+  files: number
+  partial: boolean
+  category: "maintenance" | "other"
+  commits: { sha: string; title: string; parent_count: number }[]
+}

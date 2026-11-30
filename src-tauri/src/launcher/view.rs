@@ -158,6 +158,10 @@ pub(crate) struct ProjectView {
     build_job: Option<JobView>,
     render: Option<f64>,
     verified: bool,
+    /// The player marked it as a favourite.
+    favorite: bool,
+    /// The player watches it.
+    watched: bool,
     summary: String,
     /// What works, from the tracker.
     highlights: Vec<String>,
@@ -233,6 +237,7 @@ struct ScriptState {
 
 #[derive(Serialize)]
 struct SettingsView {
+    proxy_url: String,
     game_dir: String,
     workspace: String,
     install_dir_custom: bool,
@@ -263,6 +268,7 @@ struct SettingsView {
     spec_vram_gb: Option<f64>,
     backgrounds_dir: String,
     skip_update_warning: bool,
+    save_protection: bool,
     agent_access: bool,
     controller_keys: ControllerKeysView,
     mods: Option<ModsView>,
@@ -443,6 +449,7 @@ impl App {
             custom,
             selected: self.saved.selected.clone(),
             settings: SettingsView {
+                proxy_url: self.saved.proxy_url.clone(),
                 game_dir: self.saved.game_dir.clone(),
                 nvidia: self.nvidia_view(),
                 fsr_dll: self.saved.fsr_dll.clone(),
@@ -475,6 +482,7 @@ impl App {
                 spec_vram_gb: self.saved.spec_vram_gb,
                 backgrounds_dir: crate::backgrounds::folder().display().to_string(),
                 skip_update_warning: self.saved.skip_update_warning,
+                save_protection: self.saved.save_protection,
                 agent_access: self.saved.agent_access,
                 controller_keys: controller_keys_view(&self.saved),
                 mods: mods_view(),
@@ -685,6 +693,8 @@ impl App {
                 .map(|job| JobView::from(&*job.lock().unwrap())),
             render: p.render,
             verified: p.verified,
+            favorite: self.saved.favorites.contains(&key),
+            watched: self.saved.watched.contains(&key),
             summary: p.summary.clone(),
             highlights: p.highlights.clone(),
             blockers: p.blockers.clone(),

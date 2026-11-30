@@ -4,7 +4,7 @@
 // ?platform=macos (or windows) previews the other system's labels and chrome.
 
 import { isLocale, systemLocale } from "@/i18n/locales"
-import type { Action, AddonView, Graphics, LogView, MacRunner, MacRunnerChoice, Project, ResponsibilityId, Snapshot, StageKind, StorageView } from "@/lib/types"
+import type { Action, AddonView, Graphics, LogView, MacRunner, MacRunnerChoice, Project, ResponsibilityId, Snapshot, StageKind, StorageView, UpdateNotes } from "@/lib/types"
 
 // The controls VIctory reads from the keyboard, as src-tauri/src/controller_keys.rs lists them.
 const CONTROLLER_CONTROLS: { id: string; label: string; default_key: number }[] = [
@@ -32,6 +32,7 @@ const changed = () => listeners.forEach((l) => l())
 const platform = (params.get("platform") ?? (navigator.userAgent.includes("Mac") ? "macos" : "windows")) as "macos" | "windows"
 const graphics: Graphics = { series_s: true, render_scale: 0.5, fix_8gb: true, bright_shadows: true, fullscreen: false, output: "Default", memory: "Normal" }
 const state = {
+  proxyUrl: "",
   selected: (params.get("select") ?? SAMPLE[1]?.repo ?? null) as string | null,
   gpu: 0,
   showNuked: false,
@@ -53,9 +54,12 @@ const state = {
   addons: new Map<string, Set<string>>(),
   branches: new Map<string, string>(),
   notes: new Map<string, string>(),
+  favorites: new Set<string>(params.get("favorites")?.split(",")),
+  watched: new Set<string>(params.get("watched")?.split(",")),
   warm: false,
   notice: params.get("notice") !== "0",
   skipUpdateWarning: false,
+  saveProtection: false,
   agentAccess: false,
   controllerKeysOn: false,
   psPadsOn: false,
@@ -89,6 +93,8 @@ function project(s: (typeof SAMPLE)[number], index: number): Project {
   const installed = state.installed.has(s.repo)
   return {
     ...s,
+    favorite: state.favorites.has(s.repo),
+    watched: state.watched.has(s.repo),
     personal_fps: installed && !state.resetPersonalFps.has(s.repo) ? (state.includeExact60Fps ? 38.7 : 37.2) : null,
     playtime: installed ? "1h 18m" : null,
     build_job: null,
@@ -153,6 +159,7 @@ function snapshot(): Snapshot {
     custom: [],
     selected: state.selected,
     settings: {
+      proxy_url: state.proxyUrl,
       game_dir: state.gameDir,
       workspace: "C:\\Users\\you\\AppData\\Local\\VILauncher",
       install_dir_custom: false,
@@ -181,6 +188,7 @@ function snapshot(): Snapshot {
           ? "/Users/you/Library/Application Support/VILauncher/backgrounds"
           : "C:\\Users\\you\\AppData\\Local\\VILauncher\\backgrounds",
       skip_update_warning: state.skipUpdateWarning,
+      save_protection: state.saveProtection,
       agent_access: state.agentAccess,
       controller_keys: {
         on: state.controllerKeysOn,
@@ -288,6 +296,14 @@ async function act(a: Action): Promise<unknown> {
         changed()
       }, 3200)
       break
+    case "set_favorite":
+      if (a.on) state.favorites.add(a.repo)
+      else state.favorites.delete(a.repo)
+      break
+    case "set_watched":
+      if (a.on) state.watched.add(a.repo)
+      else state.watched.delete(a.repo)
+      break
     case "play":
       return { next: "saves" }
     case "fix":
@@ -383,6 +399,7 @@ async function act(a: Action): Promise<unknown> {
       break
     case "set_settings":
       if (a.patch.warm_before_play != null) state.warm = a.patch.warm_before_play
+      if (a.patch.proxy_url != null) state.proxyUrl = a.patch.proxy_url
       break
     case "accept_notice":
       state.notice = true
@@ -400,6 +417,9 @@ async function act(a: Action): Promise<unknown> {
       break
     case "set_update_warning":
       state.skipUpdateWarning = !a.show
+      break
+    case "set_save_protection":
+      state.saveProtection = a.enabled
       break
     case "set_agent_access":
       state.agentAccess = a.enabled
@@ -478,6 +498,8 @@ async function act(a: Action): Promise<unknown> {
 }
 
 export const mockBackend = {
+  // No installed Git commits in the browser mock; preserve the neutral fallback.
+  projectUpdateNotes: async (_repo: string): Promise<UpdateNotes> => { throw "unavailable" },
   snapshot: async () => snapshot(),
   act,
   log: async (from: number): Promise<LogView> => ({ from, lines: state.log.slice(from), omitted: 0 }),

@@ -55,6 +55,16 @@ pub(crate) enum Action {
         repo: String,
         remote: String,
     },
+    /// Adds a project to the favourites, or takes it off.
+    SetFavorite {
+        repo: String,
+        on: bool,
+    },
+    /// Adds a project to the watched ones, or takes it off.
+    SetWatched {
+        repo: String,
+        on: bool,
+    },
     /// The first step of Play: answers what to ask before the game starts.
     Play {
         repo: String,
@@ -102,6 +112,9 @@ pub(crate) enum Action {
         key: Option<u16>,
     },
     /// Let AI agents help with builds (off by default; turning it on needs the "agent-access" warning first).
+    SetSaveProtection {
+        enabled: bool,
+    },
     SetAgentAccess {
         enabled: bool,
     },
@@ -320,6 +333,7 @@ pub(crate) enum SaveChoice {
 #[derive(Deserialize, Default)]
 #[serde(default)]
 pub(crate) struct SettingsPatch {
+    proxy_url: Option<String>,
     warm_before_play: Option<bool>,
     warm_pipelines: Option<bool>,
     launch_args: Option<String>,
@@ -468,6 +482,16 @@ impl App {
                 self.saved.later.push((repo, remote));
                 Value::Null
             }
+            Action::SetFavorite { repo, on } => {
+                self.project(&repo)?;
+                mark(&mut self.saved.favorites, &repo, on);
+                Value::Null
+            }
+            Action::SetWatched { repo, on } => {
+                self.project(&repo)?;
+                mark(&mut self.saved.watched, &repo, on);
+                Value::Null
+            }
             Action::Play { repo } => {
                 let p = self.project(&repo)?;
                 if self.job_running().0 {
@@ -577,6 +601,10 @@ impl App {
                 );
                 Value::Null
             }
+            Action::SetSaveProtection { enabled } => {
+                self.saved.save_protection = enabled;
+                Value::Null
+            }
             Action::SetAgentAccess { enabled } => {
                 self.saved.agent_access = enabled;
                 Value::Null
@@ -679,6 +707,8 @@ impl App {
                     &super::pad_bridge_roots(&repo),
                 );
                 self.saved.custom.retain(|q| q.repo != repo);
+                mark(&mut self.saved.favorites, &repo, false);
+                mark(&mut self.saved.watched, &repo, false);
                 if self.saved.selected.as_deref() == Some(repo.as_str()) {
                     self.saved.selected = None;
                 }
@@ -720,6 +750,13 @@ impl App {
                 Value::Null
             }
             Action::SetSettings { patch } => {
+                if let Some(value) = patch.proxy_url {
+                    let value = value.trim();
+                    if !value.is_empty() && !crate::proxy::valid(value) {
+                        return Err(msg_str!("Enter an HTTP proxy URL with a host and port, such as http://127.0.0.1:7890, without credentials.").into());
+                    }
+                    self.saved.proxy_url = value.to_string();
+                }
                 if let Some(v) = patch.warm_before_play {
                     self.saved.warm_before_play = v;
                 }

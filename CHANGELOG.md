@@ -5,11 +5,16 @@ The release notes for each tag are taken from the section for that version.
 ## Unreleased
 
 ### New
+- **HTTP proxy** (*Settings → Network*): for places where GitHub is hard to reach, a local HTTP proxy such as `http://127.0.0.1:7890` is used for the project list, Git downloads, Rust packages, release notes and the launcher's own updates, from the next start. It takes no user name or password, and a proxy is left out of problem reports and saved logs (#77, thanks @ySKELLETONX).
+- **Favourites and watched projects:** right-click a project in the sidebar for its menu (the same as *...* on its page, plus Update), with *Add to favourites* and *Watch*. Favourites and watched projects get their own groups at the top of the list, and are kept with the launcher's settings (#90, thanks @ySKELLETONX).
 - **Brazilian Portuguese and Hungarian:** the window now speaks Português (Brasil) and Magyar, chosen from the system language or under *Settings → Appearance → Language*. Any `pt` system language uses Brazilian Portuguese (#91, thanks @ySKELLETONX; #93, thanks @akosd127).
 - **Mods for VIctory-NVIDIA** (*Settings → Mods & controls*, Windows): VIctory-NVIDIA v2026.11.29.01 loads every DLL in `%LOCALAPPDATA%ictorymods` at each start (its PR #1892). The launcher lists them, adds a DLL, turns one off (renamed to `.dll.off`, which the game skips) or on again, removes one, and opens the folder. It never downloads or runs a mod itself, and never overwrites one. Screenshot mode hides the folder's path.
 - **Memory saver on VIctory-NVIDIA:** most of its switches are KLBF Lab's, which this build does not read. On a `victory play` start it now also sends the ones the build does read for the same need, from its docs/windows-memory.md: two pipeline workers (Light and up), and a smaller VRAM reserve for later render targets, given back once they settle (Very light). A value of your own always wins.
 - **Short of Windows memory, told apart:** when the game's memory guard reports the commit limit (RAM and page file) and the driver refuses pipelines with `0x8007000E`, Fix and verify says the PC is short, not the card, and how to let Windows manage the page file. Its fix turns on Series S and the memory saver, and leaves the render scale and output alone. For VIctory-NVIDIA on 16 GB of RAM, two pipeline workers is offered as a possible setting when a start does not already send it.
 - **Start-up reservation crash of VIctory-NVIDIA v2026.11.29.01 named:** `XMemVirtualAlloc refused … (os error 8)` followed by a stop is a problem of that release on some PCs, not of RAM or switches. The launcher says so and points to *Restore previous build*.
+- **Changes tab:** each project has a *Changes* tab with the installed commit, the available update and the previous build, links to compare them and to the releases on GitHub, and *Restore previous build* (#86, thanks @Matartos).
+- **Save protection** (*Settings → Storage*, off by default): when on, the launcher makes a verified checkpoint of the active save before an update or a rollback, and stops before changing the build if the backup fails (#85, thanks @Matartos).
+- **What's new in an update:** under a project's update notice, an expandable *What's new?* lists the commits between your build and the update, tells repository maintenance apart from other changes, hides merge commits unless you ask, and links to the exact comparison on GitHub. Read only from GitHub's public API, and hidden in screenshot mode (#102, #103, thanks @neocromicon).
 - **Do you trust this project?** Before a project's first install, the launcher says where its code comes from (with a link to read it), that VILauncher does not review or vouch for any project, that an author can change the code with any update, and never to run a "fix" program or ZIP posted in comments. Install starts once you tick that you trust the project's author; it is asked once per project. Suggested by [GTA SIX Whispers](https://x.com/GTA6Whisper).
 - **Screens that are not 16:9:** VIctory-NVIDIA v2026.11.29.01 sizes its picture after the screen's shape, and players on 21:9, 32:9 and 16:10 screens report it stopping at the start. On such a screen the launcher asks for 2560x1440, the size before, unless you set `VICTORY_NATIVE_SIZE` yourself or in the F1 menu.
 
@@ -24,8 +29,10 @@ The release notes for each tag are taken from the section for that version.
 - **VIctory builds whose program has another name:** a fork whose `victory` package builds a program under its own name (SlaktarnVI's `valhalla`) is now built, recorded and played as a VIctory build. Before, Play said it was not installed and Fix and verify blamed antivirus (#69, #88; #92, thanks @ySKELLETONX).
 
 ### Thanks
-- **@ySKELLETONX**: the Brazilian Portuguese translation (#91), and playing VIctory builds whose program has another name (#92).
+- **@ySKELLETONX**: the Brazilian Portuguese translation (#91), playing VIctory builds whose program has another name (#92), the HTTP proxy setting (#77), and favourites and watched projects (#90).
 - **@akosd127**: the Hungarian translation (#93).
+- **@Matartos**: the Changes tab (#86) and save protection (#85).
+- **@neocromicon**: *What's new?* for project updates (#103).
 - **[GTA SIX Whispers](https://x.com/GTA6Whisper)**: safety feedback, and the trust notice before a project's first install.
 
 ## 1.2.2

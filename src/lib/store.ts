@@ -6,11 +6,12 @@ import { act as send, getBackend } from "./api"
 import type { Action, PlayChoice, Project, Snapshot } from "./types"
 
 export type View = "library" | "settings"
-export type ProjectTab = "overview" | "graphics" | "launch" | "notes" | "activity"
+export type ProjectTab = "overview" | "graphics" | "launch" | "notes" | "activity" | "changes"
 
 export type Dialog =
   | { kind: "import" }
   | { kind: "uninstall"; repo: string }
+  | { kind: "update"; repo: string }
   | { kind: "setup"; repo: string }
   | { kind: "trust"; repo: string }
   | { kind: "saves"; repo: string }

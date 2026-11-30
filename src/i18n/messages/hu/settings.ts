@@ -3,6 +3,14 @@ import type { Translation } from "../../types"
 
 export default {
   title: "Beállítások",
+  network: {
+    title: "Hálózat",
+    description: "Helyi HTTP-proxy a launcher projektlistájához, a Git-letöltésekhez, a Rust-csomagokhoz és a frissítésekhez. Mentés után indítsd újra a launchert. Ha üresen hagyod, a rendszer kapcsolata lesz használva.",
+    proxy: "HTTP-proxy",
+    hint: "Példa: http://127.0.0.1:7890. Megbízható proxyt használj, és ne adj meg jelszót.",
+    save: "Mentés",
+    invalid: "Adj meg egy HTTP-proxy címet géppel és porttal.",
+  },
   appearance: {
     title: "Megjelenés",
     description: "Az alapértelmezett téma sötét. A világos és a nyugodt téma egyszerű, ragyogás nélküli felületet használ. A gép megjegyzi a választásodat.",
@@ -128,6 +136,8 @@ export default {
     savesSharedHint: "Minden verzió ebből a mappából olvassa a mentéseket, így ugyanazt a játékállást használhatják. A verziók korábbi saját mentései továbbra is másolhatók a mentésválasztóban.",
     savesOwnHint: "Itt minden verzió külön tárolja a mentéseit. Ha közös mentéseket szeretnél, válassz mappát.",
     savesOwn: "Verziónként külön",
+    saveProtection: "Mentésvédelem",
+    saveProtectionHint: "Egy kezelt verzió frissítése vagy visszaállítása előtt ellenőrzött biztonsági másolatot készít az aktív mentésről.",
     backgrounds: "Háttérképek",
     backgroundsHint: "Az ide helyezett .jpg és .png képek minden projekt hátterében megjelennek.",
   },

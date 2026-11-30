@@ -27,6 +27,7 @@ mod patches;
 mod platform;
 mod play_stats;
 mod previous;
+mod proxy;
 mod report;
 mod runner;
 mod rust_project;
@@ -39,6 +40,7 @@ mod storage;
 mod streamline;
 mod system;
 mod tools;
+mod update_notes;
 mod updater;
 
 pub(crate) use launcher::{default_workspace, hide_window};
@@ -94,10 +96,29 @@ fn log(from: usize, repo: Option<String>, state: tauri::State<'_, Shared>) -> la
         .project_log_from(repo.as_deref(), from)
 }
 
+#[tauri::command]
+async fn project_update_notes(
+    repo: String,
+    state: tauri::State<'_, Shared>,
+) -> Result<update_notes::Notes, String> {
+    let key = state
+        .app
+        .lock()
+        .unwrap()
+        .update_notes_key(&repo)
+        .ok_or("unavailable")?;
+    tauri::async_runtime::spawn_blocking(move || update_notes::get(key))
+        .await
+        .map_err(|_| "unavailable".to_string())?
+}
+
 fn main() {
     // Before anything else: Finder and the Dock give an app a bare PATH, and an
     // AppImage's libraries must not reach the programs the launcher starts.
     platform::init_environment();
+    // Also before any thread: the saved proxy goes in the environment, where ureq,
+    // Git and Cargo read it. A changed proxy applies at the next start.
+    proxy::apply(settings_store::load().proxy_url());
     // Fix and verify without a window, for the agent tool (scripts\vilauncher-agent.mjs fix):
     // `--fix <repo>` prints the job's log and a STAGE line. Debug and release builds alike.
     // It refuses (exit 1) unless AI agent access is on, and while another launcher window runs.
@@ -185,7 +206,12 @@ fn main() {
             });
             Ok(())
         })
-        .invoke_handler(tauri::generate_handler![snapshot, act, log])
+        .invoke_handler(tauri::generate_handler![
+            snapshot,
+            act,
+            log,
+            project_update_notes
+        ])
         .run(tauri::generate_context!())
         .expect("VILauncher could not start");
 }

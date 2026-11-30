@@ -3,6 +3,14 @@ import type { Translation } from "../../types"
 
 export default {
   title: "设置",
+  network: {
+    title: "网络",
+    description: "为项目列表、Git 下载、Rust 软件包和更新使用本地 HTTP 代理。保存后重启启动器。留空则使用系统连接。",
+    proxy: "HTTP 代理",
+    hint: "示例：http://127.0.0.1:7890。请使用可信代理，不要填写密码。",
+    save: "保存",
+    invalid: "请输入包含主机和端口的 HTTP 代理地址。",
+  },
   appearance: {
     title: "外观",
     description: "默认为深色。浅色和柔和是扁平风格，没有光晕。主题会保存在这台电脑上。",
@@ -128,6 +136,8 @@ export default {
     savesSharedHint: "每个版本都从这个文件夹游玩，所以所有版本共用相同的存档。各版本之前自己的存档仍可在存档选择中复制。",
     savesOwnHint: "每个版本在这里保留自己的存档。选择一个文件夹，让所有版本共用相同的存档。",
     savesOwn: "每个版本各一份",
+    saveProtection: "存档保护",
+    saveProtectionHint: "更新或回退受管理的版本前，备份当前存档并验证副本。",
     backgrounds: "背景图片",
     backgroundsHint: "把 .jpg 或 .png 图片放在这里，就会显示在每个项目的背景中。",
   },

@@ -15,6 +15,7 @@ import { ResponsibilityDialog } from "@/features/shared/responsibility"
 import { formatBytes, formatList, Trans, useT } from "@/i18n"
 import { openUrl, pickFile, pickFolder } from "@/lib/api"
 import { useDraft } from "@/lib/hooks"
+import { validProxy } from "@/lib/proxy"
 import { pawsUnlocked, setTheme, THEMES, type Theme, themeLabel, useTheme } from "@/lib/theme"
 import { run, useStore } from "@/lib/store"
 import type { StorageView } from "@/lib/types"
@@ -37,6 +38,9 @@ export function SettingsView() {
   const [gameDir, setGameDir] = useDraft(s.game_dir, (v) => void run({ type: "set_game_dir", path: v }), 600)
   const [args, setArgs] = useDraft(s.launch_args, (v) => void run({ type: "set_settings", patch: { launch_args: v } }))
   const [env, setEnv] = useDraft(s.extra_env, (v) => void run({ type: "set_settings", patch: { extra_env: v } }))
+  const [proxy, setProxy] = useState(s.proxy_url)
+  useEffect(() => setProxy(s.proxy_url), [s.proxy_url])
+  const proxyValid = !proxy.trim() || validProxy(proxy)
   const busy = snap.job.running || snap.active_builds > 0
   const u = snap.updater
   // On a Mac, Windows builds run through a runner (CrossOver or Wine) and DLSS goes through MetalFX.
@@ -67,6 +71,15 @@ export function SettingsView() {
           <p className="text-body text-fg-3">{t("settings.privacy.othersHidden")}</p>
         ) : (
           <>
+            <Group title={t("settings.network.title")} description={t("settings.network.description")}>
+              <Row stacked label={t("settings.network.proxy")} hint={t("settings.network.hint")}>
+                <div className="flex w-full gap-2">
+                  <Input value={proxy} onChange={(e) => setProxy(e.target.value)} className="font-mono text-secondary" aria-label={t("settings.network.proxy")} />
+                  <Button size="sm" disabled={!proxyValid || proxy.trim() === s.proxy_url} onClick={() => void run({ type: "set_settings", patch: { proxy_url: proxy.trim() } })}>{t("settings.network.save")}</Button>
+                </div>
+                {!proxyValid && <p className="text-caption text-bad">{t("settings.network.invalid")}</p>}
+              </Row>
+            </Group>
             <Group title={t("settings.gameFiles.title")} description={t("settings.gameFiles.description")}>
               <Row stacked label={t("settings.gameFiles.folder")}>
                 <Input value={gameDir} onChange={(e) => setGameDir(e.target.value)} placeholder={t("settings.gameFiles.placeholder")} className="font-mono text-secondary" aria-label={t("settings.gameFiles.label")} />
@@ -182,6 +195,9 @@ export function SettingsView() {
                 <Button size="sm" variant="ghost" onClick={() => void run({ type: "open", what: "saves" })} aria-label={t("common.openFolder")}><FolderOpen /></Button>
                 <Button size="sm" disabled={busy} onClick={async () => { const d = await pickFolder(t("settings.storage.savesPickTitle")); if (d) void run({ type: "choose_saves_dir", path: d }) }}>{t("common.change")}</Button>
                 {s.saves_shared && <Button size="sm" variant="ghost" disabled={busy} onClick={() => void run({ type: "use_default_saves_dir" })}>{t("settings.storage.savesOwn")}</Button>}
+              </Row>
+              <Row label={t("settings.storage.saveProtection")} hint={t("settings.storage.saveProtectionHint")}>
+                <Switch checked={s.save_protection} onCheckedChange={(enabled) => void run({ type: "set_save_protection", enabled })} aria-label={t("settings.storage.saveProtection")} />
               </Row>
               <Row label={t("settings.storage.backgrounds")} hint={t("settings.storage.backgroundsHint")}>
                 <Button size="sm" onClick={() => void run({ type: "open", what: "backgrounds" })}><FolderOpen /> {t("common.openFolder")}</Button>
