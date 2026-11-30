@@ -58,7 +58,7 @@ const state = {
   skipUpdateWarning: false,
   agentAccess: false,
   controllerKeysOn: false,
-  psPadsOn: true,
+  psPadsOn: false,
   controllerBindings: {} as Record<string, number>,
   // VIctory-NVIDIA's mods folder, by name there: "x.dll" on, "x.dll.off" off (?mods=0: empty).
   mods: (params.get("mods") === "0"

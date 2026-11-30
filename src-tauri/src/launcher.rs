@@ -191,8 +191,8 @@ pub(crate) struct Saved {
     /// The key the player chose for a controller control, by control id; absent: the layer's own.
     controller_key_bindings: std::collections::BTreeMap<String, u16>,
     /// PS4 and PS5 pads play as Xbox pads through the launcher's XInput bridge (pad_bridge.rs).
-    /// On by default, so the saved field is the player turning it off.
-    ps_pads_off: bool,
+    /// Off by default.
+    ps_pads_on: bool,
     /// Ids of the responsibility warnings the player accepted ("import-repo", "agent-access", "agent-patch").
     acknowledged: Vec<String>,
     /// Projects (repo) the player said they trust before their first install: the launcher
@@ -1937,7 +1937,7 @@ impl App {
 
     pub(crate) fn new(ctx: Ctx, mut saved: Saved) -> App {
         crate::controller_keys::configure(saved.controller_keys_on, &saved.controller_key_bindings);
-        crate::pad_bridge::configure(!saved.ps_pads_off);
+        crate::pad_bridge::configure(saved.ps_pads_on);
         if saved.render_scale <= 0.0 {
             saved.render_scale = 0.5;
         }
@@ -2676,11 +2676,17 @@ fn rollback(job: &Arc<Mutex<Job>>, ctx: &Ctx, p: &Project) -> Result<(), String>
     previous::swap(&previous_dir(&p.repo), &built_file(&p.repo))
 }
 
+/// The folders a project's programs run from, where the controller bridge may have gone.
+pub(crate) fn pad_bridge_roots(repo: &str) -> Vec<PathBuf> {
+    vec![repo_dir(repo), target_dir(repo)]
+}
+
 fn uninstall(job: &Arc<Mutex<Job>>, ctx: &Ctx, p: &Project) -> Result<(), String> {
     if p.local_exe.is_some() {
         return Err("this build was not installed by VILauncher".into());
     }
     stage(job, ctx, msg_str!("Uninstalling"));
+    crate::pad_bridge::remove_placed(&workspace(), &pad_bridge_roots(&p.repo));
     for dir in [
         repo_dir(&p.repo),
         target_dir(&p.repo),
@@ -5079,13 +5085,10 @@ fn play(
     result
 }
 
-/// Puts the PS4/PS5 controller bridge beside the program about to start (or takes it away
-/// when the player turned it off), every Play, so a project's update cannot lose it.
+/// Puts the PS4/PS5 controller bridge beside the program about to start when the player
+/// turned it on (pad_bridge.rs), every Play, so a project's update cannot lose it.
 fn prepare_pad_bridge(job: &Arc<Mutex<Job>>, exe: &Path) {
-    let Some(dir) = exe.parent() else {
-        return;
-    };
-    if let Some(line) = crate::pad_bridge::prepare(dir) {
+    if let Some(line) = crate::pad_bridge::prepare(exe, &workspace()) {
         job.lock().unwrap().log.push(line);
     }
 }

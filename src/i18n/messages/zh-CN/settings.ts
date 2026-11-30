@@ -140,7 +140,7 @@ export default {
     title: "PS4 和 PS5 手柄",
     description: "DualShock 4、DualSense 和 DualSense Edge 在所有项目中都会作为 Xbox 手柄使用，支持 USB 或蓝牙，摇杆和扳机为模拟输入，并支持震动。无需 Steam Input 或 DS4Windows。",
     on: "使用 PS4 和 PS5 手柄",
-    onHint: "默认开启。每次开始游戏时，启动器会把自己的 xinput1_4.dll 放到项目程序旁边；关闭后会将其移除。项目自带的 xinput1_4.dll 不会被替换。",
+    onHint: "默认关闭。开启后，每次开始游戏时，启动器会把自己的 xinput1_4.dll 放到它所安装的每个项目的程序旁边（仅限 64 位程序）；关闭后会从所有项目中移除。项目自带的 xinput1_4.dll 不会被替换。如果同时运行 Steam Input 或 DS4Windows，手柄可能会出现两次。",
   },
   controllerKeys: {
     title: "控制器按键",

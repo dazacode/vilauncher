@@ -140,7 +140,7 @@ export default {
     title: "Mandos de PS4 y PS5",
     description: "DualShock 4, DualSense y DualSense Edge funcionan como mandos de Xbox en todos los proyectos, por USB o Bluetooth, con sticks y gatillos analógicos y vibración. Sin Steam Input ni DS4Windows.",
     on: "Usar mandos de PS4 y PS5",
-    onHint: "Activado por defecto. En cada Jugar, el launcher pone su propio xinput1_4.dll junto al programa del proyecto; si lo desactivas, Jugar lo quita. Nunca se reemplaza un xinput1_4.dll propio del proyecto.",
+    onHint: "Desactivado por defecto. Al activarlo, en cada Jugar el launcher pone su propio xinput1_4.dll junto al programa de cada proyecto que instaló (solo programas de 64 bits); al desactivarlo lo quita de todos los proyectos. Nunca se reemplaza un xinput1_4.dll propio del proyecto. Si Steam Input o DS4Windows también están abiertos, el mando puede aparecer dos veces.",
   },
   controllerKeys: {
     title: "Teclas de mando",

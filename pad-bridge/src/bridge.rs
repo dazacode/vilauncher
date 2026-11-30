@@ -16,7 +16,10 @@ use std::ffi::{c_void, CString};
 use std::sync::atomic::{AtomicBool, AtomicU32, AtomicU8, Ordering};
 use std::sync::{Arc, Mutex, MutexGuard, Once, OnceLock, PoisonError};
 use std::time::Duration;
-use windows_sys::Win32::System::LibraryLoader::{GetProcAddress, LoadLibraryW};
+use windows_sys::Win32::System::LibraryLoader::{
+    GetModuleHandleExW, GetProcAddress, LoadLibraryW, GET_MODULE_HANDLE_EX_FLAG_FROM_ADDRESS,
+    GET_MODULE_HANDLE_EX_FLAG_PIN,
+};
 use windows_sys::Win32::System::SystemInformation::GetSystemDirectoryW;
 
 const ERROR_SUCCESS: u32 = 0;
@@ -179,6 +182,17 @@ static ENABLED: AtomicBool = AtomicBool::new(true);
 fn start() {
     static START: Once = Once::new();
     START.call_once(|| {
+        // The scan and reader threads never stop, so this DLL must never be unloaded: a game
+        // that calls FreeLibrary on xinput1_4 (SDL does at shutdown) would otherwise leave
+        // them running code that is gone. Pinned, it stays until the process ends.
+        unsafe {
+            let mut module = std::ptr::null_mut();
+            GetModuleHandleExW(
+                GET_MODULE_HANDLE_EX_FLAG_PIN | GET_MODULE_HANDLE_EX_FLAG_FROM_ADDRESS,
+                start as *const () as *const u16,
+                &mut module,
+            );
+        }
         // The first look at the Xbox pads happens now, so the game's first call sees them.
         update_xbox();
         let _ = std::thread::Builder::new()

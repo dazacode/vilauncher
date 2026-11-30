@@ -479,7 +479,7 @@ impl App {
                 controller_keys: controller_keys_view(&self.saved),
                 mods: mods_view(),
                 ps_pads: PsPadsView {
-                    on: !self.saved.ps_pads_off,
+                    on: self.saved.ps_pads_on,
                     available: crate::pad_bridge::available(),
                 },
                 acknowledged: self.saved.acknowledged.clone(),

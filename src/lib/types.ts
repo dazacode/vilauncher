@@ -234,7 +234,7 @@ export interface Snapshot {
     controller_keys: ControllerKeys
     /** VIctory-NVIDIA's mods folder; null where there is none (off Windows). */
     mods: ModsView | null
-    /** On by default: PS4 and PS5 pads play as Xbox pads through the launcher's xinput1_4.dll (src-tauri/src/pad_bridge.rs). */
+    /** Off by default: PS4 and PS5 pads play as Xbox pads through the launcher's xinput1_4.dll (src-tauri/src/pad_bridge.rs). */
     ps_pads: { on: boolean; available: boolean }
   }
   files: {
