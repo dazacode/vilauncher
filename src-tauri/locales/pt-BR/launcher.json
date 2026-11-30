@@ -1,4 +1,10 @@
 {
+  "No project was chosen.": "Nenhum projeto foi escolhido.",
+  "It is not installed by VILauncher.": "Não foi instalado pelo VILauncher.",
+  "There is no update for it.": "Não há atualização para ele.",
+  "It has no shaders to warm up.": "Ele não tem shaders para preparar.",
+  "It is already installed.": "Já está instalado.",
+  "It was not marked as trusted.": "Não foi marcado como confiável.",
   "Enter an HTTP proxy URL with a host and port, such as http://127.0.0.1:7890, without credentials.": "Informe uma URL de proxy HTTP com host e porta, como http://127.0.0.1:7890, sem credenciais.",
   "This project was taken down, so it cannot be installed or updated. An installed copy can still be played.": "Este projeto foi retirado, então não pode ser instalado nem atualizado. Uma cópia instalada ainda pode ser jogada.",
   "The game was not found on any drive. Choose its folder with Browse.": "O jogo não foi encontrado em nenhuma unidade. Escolha a pasta dele com Procurar.",
@@ -194,5 +200,11 @@
   "Save changed during backup": "O save mudou durante o backup",
   "The active save profile is missing": "O perfil de save ativo está faltando",
   "Unsafe checkpoint destination": "Destino do ponto de restauração inseguro",
-  "Unsupported save entry": "Item de save não suportado"
+  "Unsupported save entry": "Item de save não suportado",
+  "Could not save the log: {error}": "Não foi possível salvar o log: {error}",
+  "That session is no longer recorded.": "Essa sessão não está mais registrada.",
+  "There is no log for this project yet.": "Este projeto ainda não tem log.",
+  "Only the latest session's log is kept, so this session's log can't be saved.": "Só o log da sessão mais recente é mantido, então o log desta sessão não pode ser salvo.",
+  "This session can't be shared: {reason}.": "Não é possível compartilhar esta sessão: {reason}.",
+  "This session's build was not recorded, so it cannot be shared.": "A build desta sessão não foi registrada, então ela não pode ser compartilhada."
 }

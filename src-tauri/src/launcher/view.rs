@@ -23,6 +23,7 @@ pub(crate) struct Snapshot {
     tools: Option<ToolsView>,
     job: JobView,
     active_builds: usize,
+    bulk: Option<BulkView>,
     updater: UpdaterView,
     pending_move: Option<(String, String)>,
     presets: Vec<LaunchPreset>,
@@ -155,6 +156,8 @@ pub(crate) struct ProjectView {
     fps: Option<f64>,
     personal_fps: Option<f64>,
     playtime: Option<String>,
+    /// The last measured sessions, newest last (session_record.rs).
+    sessions: Vec<crate::session_record::SessionRecord>,
     build_job: Option<JobView>,
     render: Option<f64>,
     verified: bool,
@@ -270,6 +273,8 @@ struct SettingsView {
     skip_update_warning: bool,
     save_protection: bool,
     agent_access: bool,
+    /// No question when a session ends whether to share it.
+    never_ask_share: bool,
     controller_keys: ControllerKeysView,
     mods: Option<ModsView>,
     ps_pads: PsPadsView,
@@ -326,6 +331,47 @@ struct ToolsView {
     ready: bool,
     /// The missing tools' names, translated ("C++ build tools").
     missing: Vec<String>,
+}
+
+/// The queue of the same job for several projects (bulk.rs).
+#[derive(Serialize)]
+struct BulkView {
+    kind: super::bulk::BulkKind,
+    running: bool,
+    total: usize,
+    done: usize,
+    waiting: usize,
+    /// The project at work.
+    current: Option<String>,
+    failed: Vec<BulkFailureView>,
+}
+
+#[derive(Serialize)]
+struct BulkFailureView {
+    repo: String,
+    /// Why it was not started, translated; none: its job failed, see its log.
+    reason: Option<String>,
+}
+
+impl From<&super::bulk::Bulk> for BulkView {
+    fn from(bulk: &super::bulk::Bulk) -> Self {
+        Self {
+            kind: bulk.kind,
+            running: bulk.running(),
+            total: bulk.total,
+            done: bulk.done,
+            waiting: bulk.waiting.len(),
+            current: bulk.current.as_ref().map(|(repo, _)| repo.clone()),
+            failed: bulk
+                .failed
+                .iter()
+                .map(|failure| BulkFailureView {
+                    repo: failure.repo.clone(),
+                    reason: localize_opt(failure.reason.as_deref()),
+                })
+                .collect(),
+        }
+    }
 }
 
 #[derive(Serialize)]
@@ -484,6 +530,7 @@ impl App {
                 skip_update_warning: self.saved.skip_update_warning,
                 save_protection: self.saved.save_protection,
                 agent_access: self.saved.agent_access,
+                never_ask_share: self.saved.never_ask_share,
                 controller_keys: controller_keys_view(&self.saved),
                 mods: mods_view(),
                 ps_pads: PsPadsView {
@@ -509,6 +556,7 @@ impl App {
             }),
             job,
             active_builds: self.builds.running(),
+            bulk: self.bulk.as_ref().map(BulkView::from),
             updater: self.updater_view(),
             pending_move: self
                 .pending_move
@@ -687,6 +735,7 @@ impl App {
             fps: p.fps,
             personal_fps: stats.as_ref().and_then(|stats| stats.average_fps),
             playtime: stats.map(|stats| stats.playtime),
+            sessions: self.saved.play_stats.sessions(&key),
             build_job: self
                 .builds
                 .get(&p.repo)
@@ -761,7 +810,7 @@ impl App {
     }
 
     /// Whether `p` is installed, from disk, looked up again every 2 seconds.
-    fn installed_on_disk(&self, p: &Project) -> bool {
+    pub(super) fn installed_on_disk(&self, p: &Project) -> bool {
         let mut cache = self.installed_cache.lock().unwrap();
         if let Some((at, installed)) = cache.get(&p.repo) {
             if at.elapsed().as_secs_f32() < 2.0 {
@@ -783,11 +832,8 @@ impl App {
     fn tick(&mut self) {
         self.updater.poll();
         crate::runner::apply(&self.saved.mac_runner);
-        let builds: Vec<_> = self.builds.0.values().cloned().collect();
-        for job in builds {
-            self.apply_job_results(&job);
-        }
-        self.apply_job_results(&self.job.clone());
+        self.apply_all_job_results();
+        self.advance_bulk();
         let found = {
             let mut finding = self.finding.lock().unwrap();
             if matches!(*finding, Some(Some(_))) {
@@ -808,6 +854,17 @@ impl App {
         self.check_files();
         let ctx = self.ctx.clone();
         self.auto_check(&ctx);
+    }
+
+    /// What every finished job left for the launcher: an imported or removed project, a
+    /// found game folder, changed settings. Before the bulk queue starts its next job, which
+    /// would reset the shared one.
+    pub(super) fn apply_all_job_results(&mut self) {
+        let builds: Vec<_> = self.builds.0.values().cloned().collect();
+        for job in builds {
+            self.apply_job_results(&job);
+        }
+        self.apply_job_results(&self.job.clone());
     }
 
     fn apply_job_results(&mut self, job: &Arc<Mutex<Job>>) {

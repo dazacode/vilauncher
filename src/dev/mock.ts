@@ -4,6 +4,7 @@
 // ?platform=macos (or windows) previews the other system's labels and chrome.
 
 import { isLocale, systemLocale } from "@/i18n/locales"
+import { BUILD_NOW, mockCommunity, mockSessions, mockShare } from "./mock-bench"
 import type { Action, AddonView, Graphics, LogView, MacRunner, MacRunnerChoice, Project, ResponsibilityId, Snapshot, StageKind, StorageView, UpdateNotes } from "@/lib/types"
 
 // The controls VIctory reads from the keyboard, as src-tauri/src/controller_keys.rs lists them.
@@ -56,11 +57,13 @@ const state = {
   notes: new Map<string, string>(),
   favorites: new Set<string>(params.get("favorites")?.split(",")),
   watched: new Set<string>(params.get("watched")?.split(",")),
+  bulk: null as Snapshot["bulk"],
   warm: false,
   notice: params.get("notice") !== "0",
   skipUpdateWarning: false,
   saveProtection: false,
   agentAccess: false,
+  neverAskShare: false,
   controllerKeysOn: false,
   psPadsOn: false,
   controllerBindings: {} as Record<string, number>,
@@ -136,11 +139,12 @@ function project(s: (typeof SAMPLE)[number], index: number): Project {
       keep_game_settings: state.keepGame.has(s.repo),
       notes: state.notes.get(s.repo) ?? "",
     },
+    sessions: installed ? mockSessions(index, platform) : [],
   }
 }
 
 /** The team's name as the launcher sends it: translated, from each language's core.json in src-tauri/locales. */
-const TEAM: Record<string, string> = { en: "VIPortLive team", "zh-TW": "VIPortLive 團隊", "zh-CN": "VIPortLive 团队", fr: "l’équipe VIPortLive", hu: "A VIPortLive csapata", es: "el equipo de VIPortLive", ru: "команды VIPortLive", "pt-BR": "equipe VIPortLive" }
+const TEAM: Record<string, string> = { en: "VIPortLive team", "zh-TW": "VIPortLive 團隊", "zh-CN": "VIPortLive 团队", fr: "l’équipe VIPortLive", hu: "A VIPortLive csapata", es: "el equipo de VIPortLive", ru: "команды VIPortLive", "pt-BR": "equipe VIPortLive", pl: "zespół VIPortLive" }
 
 // The mocked PC follows the previewed platform, so both states look real.
 const system: Snapshot["system"] =
@@ -190,6 +194,7 @@ function snapshot(): Snapshot {
       skip_update_warning: state.skipUpdateWarning,
       save_protection: state.saveProtection,
       agent_access: state.agentAccess,
+      never_ask_share: state.neverAskShare,
       controller_keys: {
         on: state.controllerKeysOn,
         controls: CONTROLLER_CONTROLS.map((c) => ({ ...c, key: state.controllerBindings[c.id] ?? c.default_key })),
@@ -216,6 +221,7 @@ function snapshot(): Snapshot {
       missing: state.toolsReady ? [] : [platform === "macos" ? "Xcode Command Line Tools" : "C++ build tools"],
     },
     active_builds: 0,
+    bulk: state.bulk,
     job: {
       running: !!state.job,
       generation: 0,
@@ -274,6 +280,24 @@ async function act(a: Action): Promise<unknown> {
         + `${a.repo}\nProject folder: ${a.repo.replace("/", "_")}\nCommit: not recorded\n`
         + "Switches:\n  none set\nGraphics:\n  not found\nMemory: not found\n"
         + "OS build: not recorded\nLog: no log yet\n"
+    case "bench_share": {
+      const index = SAMPLE.findIndex((s) => s.repo === a.repo)
+      const sessions = mockSessions(index, platform)
+      const session = sessions.find((s) => s.at === a.at)
+      if (!session) throw new Error("That session is no longer recorded.")
+      // As bench.rs log_ready: only the newest session's log is kept.
+      const logReady = sessions.every((s) => s.at <= a.at)
+      return mockShare(a.repo, session, a.log && logReady, logReady)
+    }
+    case "bench_save_log":
+      return platform === "macos" ? "/Users/you/Library/Application Support/VILauncher/logs/share/session.log" : "C:\Users\you\AppData\Local\VILauncher\logs\share\session.log"
+    case "bench_community": {
+      const index = SAMPLE.findIndex((s) => s.repo === a.repo)
+      return mockCommunity(index, system?.gpus[0]?.name ?? null, state.installed.has(a.repo) ? BUILD_NOW : null)
+    }
+    case "set_never_ask_share":
+      state.neverAskShare = a.value
+      break
     case "install_tools":
       state.toolsReady = true
       break
@@ -295,6 +319,33 @@ async function act(a: Action): Promise<unknown> {
         state.log.push("Finished release profile")
         changed()
       }, 3200)
+      break
+    case "start_bulk": {
+      // One project every second and a half; the second one fails, to show the summary.
+      const waiting = [...a.repos]
+      state.bulk = { kind: a.kind, running: true, total: waiting.length, done: 0, waiting: waiting.length, current: null, failed: [] }
+      const next = () => {
+        const bulk = state.bulk
+        if (!bulk) return
+        if (bulk.current) {
+          if (bulk.done + bulk.failed.length === 1) bulk.failed = [...bulk.failed, { repo: bulk.current, reason: null }]
+          else {
+            bulk.done += 1
+            if (bulk.kind === "install") state.installed.add(bulk.current)
+            if (bulk.kind === "uninstall") state.installed.delete(bulk.current)
+          }
+        }
+        const repo = bulk.waiting > 0 ? waiting[bulk.total - bulk.waiting] : null
+        state.bulk = { ...bulk, current: repo, waiting: Math.max(bulk.waiting - 1, 0), running: repo !== null }
+        changed()
+        if (repo) setTimeout(next, 1500)
+      }
+      next()
+      break
+    }
+    case "stop_bulk":
+      if (state.bulk?.running) state.bulk = { ...state.bulk, waiting: 0 }
+      else state.bulk = null
       break
     case "set_favorite":
       if (a.on) state.favorites.add(a.repo)

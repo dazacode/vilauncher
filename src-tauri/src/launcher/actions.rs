@@ -55,6 +55,13 @@ pub(crate) enum Action {
         repo: String,
         remote: String,
     },
+    /// The same job for several projects, one after another (bulk.rs).
+    StartBulk {
+        kind: super::bulk::BulkKind,
+        repos: Vec<String>,
+    },
+    /// Drops the projects still waiting; after the end, drops the summary.
+    StopBulk,
     /// Adds a project to the favourites, or takes it off.
     SetFavorite {
         repo: String,
@@ -117,6 +124,27 @@ pub(crate) enum Action {
     },
     SetAgentAccess {
         enabled: bool,
+    },
+    /// The community benchmark's issue for one recorded session (bench.rs): the payload and
+    /// the link. Nothing is sent; the window opens the link.
+    BenchShare {
+        repo: String,
+        at: u64,
+        log: bool,
+    },
+    /// Saves the session's Play log, scrubbed, to drag into the issue, and shows it. Only the
+    /// newest session (`at`) has one.
+    BenchSaveLog {
+        repo: String,
+        at: u64,
+    },
+    /// "Players with a card like yours" for a project, from the published aggregate.
+    BenchCommunity {
+        repo: String,
+    },
+    /// No question when a session ends.
+    SetNeverAskShare {
+        value: bool,
     },
     /// The player accepted one of the responsibility warnings (only the known ids are kept).
     Acknowledge {
@@ -482,6 +510,14 @@ impl App {
                 self.saved.later.push((repo, remote));
                 Value::Null
             }
+            Action::StartBulk { kind, repos } => {
+                self.start_bulk(kind, repos)?;
+                Value::Null
+            }
+            Action::StopBulk => {
+                self.stop_bulk();
+                Value::Null
+            }
             Action::SetFavorite { repo, on } => {
                 self.project(&repo)?;
                 mark(&mut self.saved.favorites, &repo, on);
@@ -607,6 +643,90 @@ impl App {
             }
             Action::SetAgentAccess { enabled } => {
                 self.saved.agent_access = enabled;
+                Value::Null
+            }
+            Action::BenchShare { repo, at, log } => {
+                let p = self.project(&repo)?;
+                let sessions = self.saved.play_stats.sessions(&project_key(&p.repo));
+                let newest_at = sessions.last().map(|r| r.at);
+                let record = sessions
+                    .into_iter()
+                    .find(|r| r.at == at)
+                    .ok_or(msg_str!("That session is no longer recorded."))?;
+                // Only the newest session's log is kept (each Play overwrites it).
+                let log_ready =
+                    crate::bench::log_ready(&workspace(), &slug(&p.repo), at, newest_at);
+                let log = log && log_ready;
+                let (session, pc) = crate::bench::from_record(&record).ok_or(msg_str!(
+                    "This session's build was not recorded, so it cannot be shared."
+                ))?;
+                let key = crate::bench::project_key(&p.repo, !p.custom);
+                let payload = crate::bench::payload(&session, &pc, &key, log, &self.private_text());
+                // The same rules the benchmark's Action applies: a payload it would refuse
+                // is not offered (a measurement bug, not the player's doing).
+                let text = serde_json::to_string(&payload).map_err(|error| error.to_string())?;
+                if let Err(refusal) = crate::bench::validate_text(&text) {
+                    let reason = refusal.detail;
+                    return Err(msg!("This session can't be shared: {reason}."));
+                }
+                let mut share = crate::bench::share(&payload);
+                share.log_ready = log_ready;
+                serde_json::to_value(share).map_err(|error| error.to_string())?
+            }
+            Action::BenchSaveLog { repo, at } => {
+                let p = self.project(&repo)?;
+                let newest_at = self
+                    .saved
+                    .play_stats
+                    .sessions(&project_key(&p.repo))
+                    .last()
+                    .map(|r| r.at);
+                let path = crate::bench::save_log(
+                    &workspace(),
+                    &slug(&p.repo),
+                    at,
+                    newest_at,
+                    &self.private_text(),
+                )?;
+                // Shown in the file manager, ready to drag into the issue.
+                let _ = reveal(&path);
+                Value::String(path.display().to_string())
+            }
+            Action::BenchCommunity { repo } => {
+                let p = self.project(&repo)?;
+                let sessions = self.saved.play_stats.sessions(&project_key(&p.repo));
+                let last = sessions.last();
+                let wanted = crate::bench::Wanted {
+                    rt: last.and_then(|r| r.cfg.rt),
+                    up: last.and_then(|r| r.cfg.up.clone()),
+                    fg: last.and_then(|r| r.cfg.fg),
+                    run: last.and_then(|r| r.run.clone()),
+                };
+                let build = build_identity(&p).or_else(|| last.and_then(|r| r.b.clone()));
+                let gpu = self
+                    .system
+                    .lock()
+                    .unwrap()
+                    .as_ref()
+                    .and_then(|s| crate::system::main_gpu(&s.gpus).map(|g| g.name.clone()));
+                let ctx = self.ctx.clone();
+                let (aggregate, fetching) =
+                    crate::bench::aggregate(&workspace().join("bench"), move || {
+                        ctx.request_repaint()
+                    });
+                let mut view = crate::bench::community(
+                    aggregate.as_deref(),
+                    &crate::bench::project_key(&p.repo, !p.custom),
+                    build.as_deref(),
+                    gpu.as_deref(),
+                    &wanted,
+                    std::env::consts::OS,
+                );
+                view.fetching = fetching;
+                serde_json::to_value(view).map_err(|error| error.to_string())?
+            }
+            Action::SetNeverAskShare { value } => {
+                self.saved.never_ask_share = value;
                 Value::Null
             }
             Action::Acknowledge { id } => {
@@ -1206,20 +1326,10 @@ impl App {
     /// The project with this repo, listed or added.
     /// Text that must not leave the PC in a report: the user's name and folders.
     fn private_text(&self) -> Vec<String> {
-        let mut private = crate::report::private_paths(&workspace());
-        private.extend([
-            std::env::var("USERNAME").unwrap_or_default(),
-            std::env::var("USERPROFILE").unwrap_or_default(),
-            self.saved.install_dir.clone(),
-            self.saved.cache_dir.clone(),
-            self.saved.saves_dir.clone(),
-            self.saved.game_dir.clone(),
-        ]);
-        private.retain(|s| !s.trim().is_empty());
-        private
+        crate::report::private_text(&workspace(), self.saved.chosen_dirs())
     }
 
-    fn project(&self, repo: &str) -> Result<Project, String> {
+    pub(super) fn project(&self, repo: &str) -> Result<Project, String> {
         self.all_projects()
             .into_iter()
             .find(|p| p.repo == repo)

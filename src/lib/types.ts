@@ -75,6 +75,74 @@ export interface SystemInfo {
   commit_limit_gb?: number | null
   /** Windows only: the memory committed right now, in GB. */
   commit_used_gb?: number | null
+  /** The OS version ("10.0.26100", the macOS version, the Linux kernel's release). */
+  os_version?: string | null
+}
+
+/**
+ * One Play, measured (src-tauri/src/session_record.rs). The keys are the community benchmark's
+ * ("bench-v1"); null means not known.
+ */
+export interface SessionRecord {
+  /** When the Play started, in seconds since 1970 (local only). */
+  at: number
+  /** "git:<commit>" or "zip:<sha-256 of the imported archive>"; null when not known. */
+  b: string | null
+  os: string
+  osb: string | null
+  /** The Mac runner ("crossover", "wine"); null when native. */
+  run: string | null
+  gpu: string | null
+  gvend: "nvidia" | "amd" | "intel" | "apple" | "other"
+  drv: string | null
+  vram: number | null
+  ram: number | null
+  cpu: string | null
+  cfg: {
+    rt: boolean | null
+    up: string | null
+    fg: boolean | null
+    preset: string | null
+    scale: number | null
+    ss: boolean | null
+    msav: string | null
+  }
+  /** Frame rate after the 2-minute warm-up; null without renderer readings. */
+  fps: {
+    n: number
+    t0: number
+    t1: number
+    avg: number
+    med: number
+    p5: number
+    p1: number
+    /** Percent of readings per band (60+, 30-60, 20-30, 10-20, 5-10, under 5), summing to 100. */
+    bands: number[]
+    /** Measured median seconds between readings. */
+    iv: number | null
+  } | null
+  /** Seconds played, summed over the F1 menu's restarts. */
+  len: number
+  exit: "ok" | "crash" | "stopped" | "killed" | "unknown"
+  code: number | null
+  signal: number | null
+  /** Starts in this Play (1 plus the F1 menu's restarts). */
+  starts: number
+  /** Peak memory of the game's process in GB; vram is sampled (approximate). */
+  mem: { ram: number | null; vram: number | null; vlim: boolean | null }
+  tel: {
+    rv: string | null
+    ttff: number | null
+    shp: number | null
+    pmade: number | null
+    ploaded: number | null
+    prej: number | null
+    prefused: number | null
+    mguard: number | null
+    devrm: number | null
+    dips: number | null
+  } | null
+  diag: { kp: string[] | null; fix: string[] | null; agi: string | null; sw: number | null } | null
 }
 
 /** A possible setting for this PC (src-tauri/src/known_problems.rs). `recommended` only for two-machine A/B evidence. */
@@ -94,6 +162,8 @@ export interface Project {
   fps: number | null
   personal_fps: number | null
   playtime: string | null
+  /** The last measured sessions, newest last (at most 20; src-tauri/src/session_record.rs). */
+  sessions: SessionRecord[]
   build_job: Snapshot["job"] | null
   render: number | null
   verified: boolean
@@ -242,6 +312,8 @@ export interface Snapshot {
     mods: ModsView | null
     /** Off by default: PS4 and PS5 pads play as Xbox pads through the launcher's xinput1_4.dll (src-tauri/src/pad_bridge.rs). */
     ps_pads: { on: boolean; available: boolean }
+    /** Off by default: on, no prompt to share a session when one ends (sharing stays a click on its report). */
+    never_ask_share?: boolean
   }
   files: {
     chosen: boolean
@@ -267,6 +339,18 @@ export interface Snapshot {
     import_error: string | null
   }
   active_builds: number
+  /** The same job for several projects, one after another (src-tauri/src/launcher/bulk.rs). */
+  bulk: {
+    kind: BulkKind
+    running: boolean
+    total: number
+    done: number
+    waiting: number
+    /** The project at work. */
+    current: string | null
+    /** `reason`: why it was not started; null: its job failed, see its log. */
+    failed: { repo: string; reason: string | null }[]
+  } | null
   updater: {
     state: "idle" | "checking" | "current" | "available" | "downloading" | "downloaded" | "failed"
     tag: string | null
@@ -280,6 +364,8 @@ export interface Snapshot {
   /** Null while the launcher is still looking. */
   system: SystemInfo | null
 }
+
+export type BulkKind = "install" | "update" | "warm" | "uninstall"
 
 /** What a job's stage is about (src-tauri/src/launcher/view.rs, `stage_kind`). */
 export type StageKind =
@@ -391,6 +477,8 @@ export type Action =
   | { type: "later"; repo: string; remote: string }
   | { type: "set_favorite"; repo: string; on: boolean }
   | { type: "set_watched"; repo: string; on: boolean }
+  | { type: "start_bulk"; kind: BulkKind; repos: string[] }
+  | { type: "stop_bulk" }
   | { type: "play"; repo: string }
   | { type: "confirm_preset"; repo: string; index: number | null }
   | { type: "start_with_save"; repo: string; choice: SaveChoice }
@@ -467,6 +555,10 @@ export type Action =
   | { type: "clear_previous"; repo: string }
   | { type: "set_language"; language: string | null }
   | { type: "set_system_languages"; languages: string[] }
+  | { type: "bench_share"; repo: string; at: number; log: boolean }
+  | { type: "bench_save_log"; repo: string; at: number }
+  | { type: "bench_community"; repo: string }
+  | { type: "set_never_ask_share"; value: boolean }
 
 export interface UpdateNotes {
   base: string
@@ -477,4 +569,47 @@ export interface UpdateNotes {
   partial: boolean
   category: "maintenance" | "other"
   commits: { sha: string; title: string; parent_count: number }[]
+}
+
+// --- Community benchmark (src-tauri/src/bench.rs, src-tauri/src/session_record.rs) ---
+
+/** The share dialog's issue: the payload and the link (bench.rs `Share`). */
+export interface BenchShare {
+  title: string
+  payload: string
+  pretty: string
+  url: string
+  /** The link carries the payload; false: the form asks for the clipboard's. */
+  in_link: boolean
+  /** Whether this session's log can be saved to attach: only the newest session's is kept. */
+  log_ready: boolean
+}
+
+export interface BenchBucket {
+  build: string
+  yours: boolean
+  cfg: { rt: boolean | null; up: string | null; fg: boolean | null; run: string | null; os: string | null }
+  gpu: string
+  n: number
+  pcs: number
+  level: "none" | "early" | "full"
+  fps: { med: number; iqr: [number, number]; p1: number; n: number } | null
+  hours: number | null
+  crashes_per_hour: number | null
+  mem: { ram_med: number | null; ram_p90: number | null; vram_med: number | null; vram_p90: number | null; vram_limit_share: number | null } | null
+  tel: { ttff_med: number | null; pcache_hit_med: number | null; prefused_share: number | null; devrm_per_hour: number | null; dips_per_hour_med: number | null } | null
+  /** Known problems by share of contributors; null when the bucket has no numbers. */
+  kp: Record<string, number> | null
+}
+
+/** "Players with a card like yours" for one project (bench.rs `CommunityView`). */
+export interface CommunityView {
+  status: "missing" | "ready"
+  fetching: boolean
+  generated: string | null
+  threshold: { early: number; accounts: number; pcs: number }
+  your_class: string | null
+  matched: "model" | "tier" | null
+  yours: number | null
+  classes: { gpu: string; rows: BenchBucket[] }[]
 }

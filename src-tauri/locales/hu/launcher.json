@@ -1,4 +1,10 @@
 {
+  "No project was chosen.": "Nincs kiválasztott projekt.",
+  "It is not installed by VILauncher.": "Nem a VILauncher telepítette.",
+  "There is no update for it.": "Nincs hozzá frissítés.",
+  "It has no shaders to warm up.": "Nincsenek előkészítendő shaderei.",
+  "It is already installed.": "Már telepítve van.",
+  "It was not marked as trusted.": "Nem jelölted megbízhatónak.",
   "Enter an HTTP proxy URL with a host and port, such as http://127.0.0.1:7890, without credentials.": "Adj meg egy HTTP-proxy címet géppel és porttal, például http://127.0.0.1:7890, felhasználónév és jelszó nélkül.",
   "This project was taken down, so it cannot be installed or updated. An installed copy can still be played.": "A projektet eltávolították, ezért már nem telepíthető és nem frissíthető. A telepített példánnyal továbbra is játszhatsz.",
   "The game was not found on any drive. Choose its folder with Browse.": "A játék egyik meghajtón sem található. Válaszd ki a mappáját a Tallózás gombbal.",
@@ -194,5 +200,11 @@
   "Save changed during backup": "A mentés megváltozott a biztonsági mentés közben",
   "The active save profile is missing": "Az aktív mentési profil hiányzik",
   "Unsafe checkpoint destination": "Nem biztonságos célhely a mentési ponthoz",
-  "Unsupported save entry": "Nem támogatott mentési elem"
+  "Unsupported save entry": "Nem támogatott mentési elem",
+  "Could not save the log: {error}": "Nem sikerült menteni a naplót: {error}",
+  "That session is no longer recorded.": "Ez a játékmenet már nincs a feljegyzések között.",
+  "There is no log for this project yet.": "Ennek a projektnek még nincs naplója.",
+  "Only the latest session's log is kept, so this session's log can't be saved.": "Csak a legutóbbi munkamenet naplója marad meg, ezért ennek a munkamenetnek a naplója nem menthető.",
+  "This session can't be shared: {reason}.": "Ez a játékmenet nem osztható meg: {reason}.",
+  "This session's build was not recorded, so it cannot be shared.": "Ennek a játékmenetnek a buildje nincs feljegyezve, ezért nem osztható meg."
 }
