@@ -88,7 +88,7 @@ chmod +x VILauncher_*_amd64.AppImage
 - **Activity log.** Full Git and Cargo output, copyable and exportable. Each job's log is also kept on disk.
 - **AI-agent access (off by default).** Lets an AI agent read logs and, after you confirm, apply a patch and run the project's build. See [Agent tools](#agent-tools).
 - **Screenshot mode.** Hides names, paths, notes and logs for sharing pictures.
-- **Languages.** English, 繁體中文, 简体中文, Français, Español and Русский: the system's language by default, or your choice under *Settings → Appearance → Language*. Project names and notes, and build logs, stay as written. See [docs/I18N.md](docs/I18N.md) to add or improve a language.
+- **Languages.** English, 繁體中文, 简体中文, Français, Magyar, Español, Русский and Português (Brasil): the system's language by default, or your choice under *Settings → Appearance → Language*. Project names and notes, and build logs, stay as written. See [docs/I18N.md](docs/I18N.md) to add or improve a language.
 
 ## Screenshots
 
@@ -178,6 +178,10 @@ The full text is in [LEGAL.md](LEGAL.md). The app shows it on first start and as
 - macOS port by Dolo22
 - Linux support by karrot0
 - Save picker, checkpoints, presets and build tracking by TheGameOnAddict
+- Brazilian Portuguese translation, and renamed VIctory programs, by ySKELLETONX
+- Hungarian translation by akosd127
+- What's new for project updates by neocromicon
+- Safety feedback and the trust notice before a first install by [GTA SIX Whispers](https://x.com/GTA6Whisper)
 - VIctory by Marvisak and contributors
 - Project list and tracker from PortWatch, via VIPortLive
 - Fonts: Inter and Schibsted Grotesk (SIL Open Font License), Yellowtail (Apache License 2.0), via Fontsource

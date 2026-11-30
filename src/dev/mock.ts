@@ -4,7 +4,7 @@
 // ?platform=macos (or windows) previews the other system's labels and chrome.
 
 import { isLocale, systemLocale } from "@/i18n/locales"
-import type { Action, AddonView, Graphics, LogView, MacRunner, MacRunnerChoice, Project, ResponsibilityId, Snapshot, StageKind, StorageView } from "@/lib/types"
+import type { Action, AddonView, Graphics, LogView, MacRunner, MacRunnerChoice, Project, ResponsibilityId, Snapshot, StageKind, StorageView, UpdateNotes } from "@/lib/types"
 
 // The controls VIctory reads from the keyboard, as src-tauri/src/controller_keys.rs lists them.
 const CONTROLLER_CONTROLS: { id: string; label: string; default_key: number }[] = [
@@ -59,7 +59,15 @@ const state = {
   agentAccess: false,
   controllerKeysOn: false,
   controllerBindings: {} as Record<string, number>,
+  // VIctory-NVIDIA's mods folder, by name there: "x.dll" on, "x.dll.off" off (?mods=0: empty).
+  mods: (params.get("mods") === "0"
+    ? []
+    : [
+        { entry: "fps-overlay.dll", bytes: 412_160 },
+        { entry: "photo-mode.dll.off", bytes: 1_284_096 },
+      ]) as { entry: string; bytes: number }[],
   acknowledged: [] as ResponsibilityId[],
+  trusted: [] as string[],
   macRunner: { kind: "none", bottle: "", wine: "", prefix: "", metalfx: false, streamline_dir: "" } as MacRunnerChoice,
   // ?lang=zh-TW starts in that language, as if the player had chosen it.
   language: (isLocale(params.get("lang")) ? params.get("lang") : null) as string | null,
@@ -125,7 +133,7 @@ function project(s: (typeof SAMPLE)[number], index: number): Project {
 }
 
 /** The team's name as the launcher sends it: translated, from each language's core.json in src-tauri/locales. */
-const TEAM: Record<string, string> = { en: "VIPortLive team", "zh-TW": "VIPortLive 團隊", "zh-CN": "VIPortLive 团队", fr: "l’équipe VIPortLive", es: "el equipo de VIPortLive", ru: "команды VIPortLive" }
+const TEAM: Record<string, string> = { en: "VIPortLive team", "zh-TW": "VIPortLive 團隊", "zh-CN": "VIPortLive 团队", fr: "l’équipe VIPortLive", hu: "A VIPortLive csapata", es: "el equipo de VIPortLive", ru: "команды VIPortLive", "pt-BR": "equipe VIPortLive" }
 
 // The mocked PC follows the previewed platform, so both states look real.
 const system: Snapshot["system"] =
@@ -177,7 +185,19 @@ function snapshot(): Snapshot {
         on: state.controllerKeysOn,
         controls: CONTROLLER_CONTROLS.map((c) => ({ ...c, key: state.controllerBindings[c.id] ?? c.default_key })),
       },
+      // As the launcher: the mods folder is a Windows one.
+      mods:
+        platform !== "windows"
+          ? null
+          : {
+              folder: "C:\\Users\\you\\AppData\\Local\\victory\\mods",
+              items: state.mods
+                .map((m) => ({ file: m.entry.replace(/\.off$/i, ""), entry: m.entry, on: !/\.off$/i.test(m.entry), bytes: m.bytes }))
+                .sort((a, b) => a.file.localeCompare(b.file) || Number(b.on) - Number(a.on)),
+              bindings: true,
+            },
       acknowledged: state.acknowledged,
+      trusted: state.trusted,
       language: state.language,
     },
     files: { chosen: !!state.gameDir, ok: !!state.gameDir, empty: false, unplugged: false, missing: state.gameDir ? [] : [], searching: false, find_error: null },
@@ -398,8 +418,33 @@ async function act(a: Action): Promise<unknown> {
       state.controllerBindings[a.control] = a.key
       break
     }
+    case "mod_add": {
+      const file = a.path.split(/[\\/]/).pop() ?? ""
+      if (!/\.dll$/i.test(file) || file.length <= 4) throw new Error(`${file} is not the name of a mod DLL.`)
+      const taken = (name: string) => state.mods.some((m) => m.entry.toLowerCase() === name.toLowerCase())
+      if (taken(file) || taken(`${file}.off`)) throw new Error(`A mod named ${file} is already in the mods folder.`)
+      state.mods = [...state.mods, { entry: file, bytes: 256_000 }]
+      return file
+    }
+    case "mod_set_on": {
+      const mod = state.mods.find((m) => m.entry === a.entry)
+      if (!mod) throw new Error(`The mod ${a.entry} is not in the mods folder.`)
+      const file = mod.entry.replace(/\.off$/i, "")
+      const to = a.on ? file : `${file}.off`
+      if (to === mod.entry) break
+      if (state.mods.some((m) => m.entry.toLowerCase() === to.toLowerCase())) throw new Error(`${file} is in the mods folder twice (on and off): remove one.`)
+      mod.entry = to
+      break
+    }
+    case "mod_remove":
+      if (!state.mods.some((m) => m.entry === a.entry)) throw new Error(`The mod ${a.entry} is not in the mods folder.`)
+      state.mods = state.mods.filter((m) => m.entry !== a.entry)
+      break
     case "acknowledge":
       if (!state.acknowledged.includes(a.id)) state.acknowledged = [...state.acknowledged, a.id]
+      break
+    case "trust_project":
+      if (!state.trusted.includes(a.repo)) state.trusted = [...state.trusted, a.repo]
       break
     case "storage_scan": {
       const MB = 1024 * 1024
@@ -428,6 +473,8 @@ async function act(a: Action): Promise<unknown> {
 }
 
 export const mockBackend = {
+  // No installed Git commits in the browser mock; preserve the neutral fallback.
+  projectUpdateNotes: async (_repo: string): Promise<UpdateNotes> => { throw "unavailable" },
   snapshot: async () => snapshot(),
   act,
   log: async (from: number): Promise<LogView> => ({ from, lines: state.log.slice(from), omitted: 0 }),

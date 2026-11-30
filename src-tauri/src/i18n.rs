@@ -45,18 +45,22 @@ pub enum Locale {
     ZhTw,
     ZhCn,
     Fr,
+    Hu,
     Es,
     Ru,
+    PtBr,
 }
 
 impl Locale {
-    pub const ALL: [Locale; 6] = [
+    pub const ALL: [Locale; 8] = [
         Locale::En,
         Locale::ZhTw,
         Locale::ZhCn,
         Locale::Fr,
+        Locale::Hu,
         Locale::Es,
         Locale::Ru,
+        Locale::PtBr,
     ];
 
     /// The language's BCP 47 tag, as the window and settings.json use it.
@@ -66,8 +70,10 @@ impl Locale {
             Locale::ZhTw => "zh-TW",
             Locale::ZhCn => "zh-CN",
             Locale::Fr => "fr",
+            Locale::Hu => "hu",
             Locale::Es => "es",
             Locale::Ru => "ru",
+            Locale::PtBr => "pt-BR",
         }
     }
 
@@ -87,8 +93,10 @@ impl Locale {
         match parts.next()? {
             "en" => Some(Locale::En),
             "fr" => Some(Locale::Fr),
+            "hu" => Some(Locale::Hu),
             "es" => Some(Locale::Es),
             "ru" => Some(Locale::Ru),
+            "pt" => Some(Locale::PtBr),
             "zh" => {
                 let traditional = parts.any(|p| matches!(p, "hant" | "tw" | "hk" | "mo"));
                 Some(if traditional {
@@ -185,6 +193,21 @@ const CATALOG_FILES: &[(Locale, &str, &str)] = &[
         include_str!("../locales/fr/services.json"),
     ),
     (
+        Locale::Hu,
+        "hu/core.json",
+        include_str!("../locales/hu/core.json"),
+    ),
+    (
+        Locale::Hu,
+        "hu/launcher.json",
+        include_str!("../locales/hu/launcher.json"),
+    ),
+    (
+        Locale::Hu,
+        "hu/services.json",
+        include_str!("../locales/hu/services.json"),
+    ),
+    (
         Locale::Es,
         "es/core.json",
         include_str!("../locales/es/core.json"),
@@ -213,6 +236,21 @@ const CATALOG_FILES: &[(Locale, &str, &str)] = &[
         Locale::Ru,
         "ru/services.json",
         include_str!("../locales/ru/services.json"),
+    ),
+    (
+        Locale::PtBr,
+        "pt-BR/core.json",
+        include_str!("../locales/pt-BR/core.json"),
+    ),
+    (
+        Locale::PtBr,
+        "pt-BR/launcher.json",
+        include_str!("../locales/pt-BR/launcher.json"),
+    ),
+    (
+        Locale::PtBr,
+        "pt-BR/services.json",
+        include_str!("../locales/pt-BR/services.json"),
     ),
 ];
 
@@ -464,12 +502,17 @@ mod tests {
         assert_eq!(resolve(Some("fr"), &["en-US".into()]), Locale::Fr);
         assert_eq!(resolve(None, &["fr-BE".into(), "en".into()]), Locale::Fr);
         assert_eq!(resolve(None, &["fr_CA".into()]), Locale::Fr);
+        assert_eq!(resolve(Some("hu"), &["en-US".into()]), Locale::Hu);
+        assert_eq!(resolve(None, &["hu-HU".into(), "en".into()]), Locale::Hu);
         assert_eq!(resolve(Some("es"), &["en-US".into()]), Locale::Es);
         assert_eq!(resolve(None, &["es-MX".into(), "en".into()]), Locale::Es);
         assert_eq!(resolve(None, &["es_ES".into()]), Locale::Es);
         assert_eq!(resolve(Some("ru"), &["en-US".into()]), Locale::Ru);
         assert_eq!(resolve(None, &["ru-RU".into(), "en".into()]), Locale::Ru);
         assert_eq!(resolve(None, &["ru_RU".into()]), Locale::Ru);
+        assert_eq!(resolve(Some("pt-BR"), &["en-US".into()]), Locale::PtBr);
+        assert_eq!(resolve(None, &["pt-BR".into(), "en".into()]), Locale::PtBr);
+        assert_eq!(resolve(None, &["pt_PT".into()]), Locale::PtBr);
         assert_eq!(resolve(None, &[]), Locale::En);
     }
 
