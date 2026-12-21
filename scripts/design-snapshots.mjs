@@ -7,6 +7,7 @@
 //   pnpm design:shots             # every screen
 //   pnpm design:shots --only settings,mods
 //   pnpm design:shots --url http://localhost:1421 --out some/other/folder
+//   pnpm design:shots --readme    # the README's pictures, into assets/screenshots/<name>.png
 //
 // CHROME_PATH=<path> picks the browser. Shots are taken with reduced motion emulated, so the
 // liquid logo, the Vice City pattern and the fade-ins hold still and the PNGs repeat run to run.
@@ -23,7 +24,8 @@ const arg = (name, fallback) => {
   return i > 0 && process.argv[i + 1] ? process.argv[i + 1] : fallback
 }
 const BASE = arg("url", "http://localhost:1420").replace(/\/$/, "")
-const OUT = resolve(arg("out", "docs/design/screens"))
+const README = process.argv.includes("--readme")
+const OUT = resolve(arg("out", README ? "assets/screenshots" : "docs/design/screens"))
 const ONLY = arg("only", "")
   .split(",")
   .map((s) => s.trim())
@@ -44,6 +46,13 @@ const mod = async (path) => {
 const store = async () => (await mod("/src/lib/store.ts")).useStore.getState()
 const sections = async () => (await mod("/src/features/settings/sections.tsx")).useSettingsSection.getState()
 const details = () => document.getElementById("library-details")?.scrollIntoView({ block: "start" })
+const pause = (ms) => new Promise((r) => setTimeout(r, ms))
+// Scrolls the build page so the heading with this text sits under the top bar.
+const toHeading = (text) => {
+  const h = [...document.querySelectorAll("#library-details h2, #library-details h3")].find((e) => e.textContent.trim() === text)
+  h?.scrollIntoView({ block: "start" })
+  document.getElementById("library-details").parentElement.scrollTop -= 100
+}
 `
 
 /**
@@ -157,6 +166,49 @@ const SHOTS = [
   // The update screen opens in its own 460 x 280 window (src-tauri/src/update_screen.rs).
   { name: "updater-downloading", platforms: ["windows"], query: "view=updater&update=available", size: [460, 280], wait: 2500 },
   { name: "updater-failed", platforms: ["windows"], query: "view=updater&update=fail", size: [460, 280], wait: 7000 },
+]
+
+/**
+ * The README's pictures (README.md, README.zh-TW.md, README.zh-CN.md), taken with --readme. Same
+ * fields as SHOTS; the file is assets/screenshots/<name>.png. The waits let the project icons
+ * load: a shot taken before them shows a broken image.
+ */
+const BELOBUG = "select=Belobug/VIctory-Belobug-AMD"
+const README_SHOTS = [
+  { name: "library", platforms: ["windows"], query: BELOBUG, wait: 3000 },
+  { name: "multiplayer-servers", platforms: ["windows"], query: "multiplayer=1", run: `const s = await store(); s.setView("multiplayer"); s.setMpTab("servers")`, wait: 1500 },
+  { name: "multiplayer-projects", platforms: ["windows"], query: "multiplayer=hosting", run: `const s = await store(); s.setView("multiplayer"); s.setMpTab("projects")`, wait: 1500 },
+  {
+    name: "multiplayer-checks",
+    platforms: ["windows"],
+    query: "multiplayer=1",
+    run: `const s = await store(); s.setView("multiplayer"); s.setMpTab("servers"); await pause(900)
+      ;[...document.querySelectorAll("button")].find((b) => b.textContent.trim().startsWith("Checks"))?.click()`,
+    wait: 1500,
+  },
+  { name: "mods", platforms: ["windows"], query: "keystone=installed", run: `(await store()).setView("mods")`, wait: 1500 },
+  // Overview: the playtime chart beside Your PC and Players with a card like yours.
+  {
+    name: "community",
+    platforms: ["windows"],
+    query: BELOBUG,
+    run: `await pause(600); const h = [...document.querySelectorAll("#library-details h3")].find((e) => e.closest("section")?.querySelector("button[aria-expanded]"))
+      h?.closest("section")?.scrollIntoView({ block: "start" }); document.getElementById("library-details").parentElement.scrollTop -= 96`,
+    wait: 3000,
+  },
+  { name: "session-report", platforms: ["windows"], query: BELOBUG, run: `(await store()).setTab("activity"); await pause(600); toHeading("Recent sessions")`, wait: 3000 },
+  {
+    name: "changes",
+    platforms: ["windows"],
+    query: "select=avatarmanz/VIctory-7900XTX",
+    run: `(await store()).setTab("changes"); await pause(400); details()
+      ;[...document.querySelectorAll("button")].find((b) => b.textContent.trim() === "Show versions")?.click(); await pause(1200); toHeading("Versions")`,
+    wait: 3000,
+  },
+  { name: "game-settings", platforms: ["windows"], query: `${BELOBUG}&profile=default&reshade=1`, run: `(await store()).setTab("graphics"); await pause(400); details()`, wait: 1200 },
+  { name: "track", platforms: ["windows"], query: BELOBUG, run: `await pause(3000); (await store()).open({ kind: "track", repo: "Belobug/VIctory-Belobug-AMD" })`, wait: 1000 },
+  { name: "found-on-pc", platforms: ["windows"], query: "", run: `(await store()).open({ kind: "import", folder: "D:\\\\Downloads" })`, wait: 1200 },
+  { name: "saves", platforms: ["windows"], query: "", run: `await pause(3000); (await store()).open({ kind: "saves", repo: "Belobug/VIctory-Belobug-AMD" })`, wait: 800 },
 ]
 
 function findBrowser() {
@@ -282,7 +334,7 @@ async function shoot(cdp, shot, platform) {
   await sleep(900 + (shot.wait ?? 0))
   const clip = shot.clip && { x: shot.clip[0], y: shot.clip[1], width: shot.clip[2], height: shot.clip[3], scale: 1 }
   const { data } = await cdp.send("Page.captureScreenshot", { format: "png", captureBeyondViewport: false, ...(clip && { clip }) })
-  const file = join(OUT, `${shot.name}-${platform}.png`)
+  const file = join(OUT, README ? `${shot.name}.png` : `${shot.name}-${platform}.png`)
   writeFileSync(file, Buffer.from(data, "base64"))
   return file
 }
@@ -307,7 +359,7 @@ async function main() {
     await cdp.send("Runtime.enable")
     let total = 0
     let failed = 0
-    for (const shot of SHOTS) {
+    for (const shot of README ? README_SHOTS : SHOTS) {
       if (ONLY.length && !ONLY.some((o) => shot.name.startsWith(o))) continue
       for (const platform of shot.platforms) {
         try {

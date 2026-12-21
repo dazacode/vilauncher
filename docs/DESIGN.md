@@ -377,7 +377,11 @@ pnpm dev                                  # mock at http://localhost:1420
 pnpm design:shots                         # all screens into docs/design/screens/
 pnpm design:shots --only settings,mods    # names starting with these
 pnpm design:shots --url http://localhost:1421 --out /tmp/shots
+pnpm design:shots --readme                # the README's pictures into assets/screenshots/
 ```
+
+The README's pictures are their own list (`README_SHOTS`), saved as `assets/screenshots/<name>.png`,
+the names README.md and its translations use. Retake them when a screen they show changes.
 
 `CHROME_PATH` picks the browser. Shots use a fresh profile, reduced motion and the default dark
 look, so most PNGs repeat exactly from run to run.
