@@ -266,6 +266,10 @@ pub(crate) struct Saved {
     /// Off: the launcher does not look for installed games running without it (detect.rs).
     /// Stored the other way round so a settings file from before has it on.
     skip_run_detection: bool,
+    /// The program last detected or tracked for a build, by project key (detect.rs): future scans
+    /// look for this program for that build before falling back to `project_exe`.
+    #[serde(default, skip_serializing_if = "std::collections::BTreeMap::is_empty")]
+    tracked_programs: std::collections::BTreeMap<String, PathBuf>,
     /// Count the time the player is away from the keyboard, the mouse and the pad as playtime.
     /// Off by default: after `IDLE_CUTOFF_SECONDS` without input the playtime clock stops.
     keep_idle_time: bool,
@@ -437,6 +441,9 @@ pub(crate) struct ProjectLaunch {
     /// launcher then does not send those settings on each start (they would overwrite F1).
     #[serde(default)]
     keep_game_settings: bool,
+    /// Play starts the project's own launcher instead of starting the game directly.
+    #[serde(default)]
+    play_opens_own_launcher: bool,
     /// Add-ons turned on for this project, with what turning them off puts back (addons.rs).
     #[serde(default, skip_serializing_if = "std::collections::BTreeMap::is_empty")]
     addons: std::collections::BTreeMap<String, crate::addons::Applied>,
@@ -1860,6 +1867,35 @@ fn launcher_name(file: &str) -> String {
     cut.map_or(stem.clone(), |at| stem[..at].to_owned())
 }
 
+/// The name of a launcher found in a release: its file's, or the project's own name for the
+/// project's ZIP that holds it (`absinth-win64.zip` is "absinth launcher").
+fn release_launcher_name(file: &str, p: &Project) -> String {
+    if own_launcher::is_launcher_name(file) {
+        launcher_name(file)
+    } else {
+        format!("{} launcher", p.name)
+    }
+}
+
+/// Why a project whose source has a launcher app of its own is installed from its release
+/// instead of built: a build from source never makes that launcher, and the release ships it
+/// only inside the project's portable ZIP (VODKA's, Absinth's), so Play there starts the
+/// launcher. None when the source has no such app, the release has a launcher file of its own
+/// (Vesper's, opened from the project's menu), or the release cannot be read: the build goes on.
+fn launcher_only_in_release(p: &Project, source: &Path) -> Option<String> {
+    if p.off_github() || !own_launcher::has_source_app(source) {
+        return None;
+    }
+    let repo = release::github_repo(&p.repo)?;
+    let latest = release::latest(&repo).ok().flatten()?;
+    let asset = own_launcher::in_release(&latest.assets, None, true)
+        .filter(|asset| !own_launcher::is_launcher_name(&asset.name))?;
+    Some(format!(
+        "its launcher app is not made by a build from source; it comes in the maker's release ({})",
+        asset.name
+    ))
+}
+
 /// The installed project's own launcher: on this PC, else in its latest release (not looked
 /// for online when the project was taken down).
 fn own_launcher_of(p: &Project) -> Option<OwnLauncher> {
@@ -1878,9 +1914,10 @@ fn own_launcher_of(p: &Project) -> Option<OwnLauncher> {
     let repo = release::github_repo(&p.repo)?;
     let latest = release::latest(&repo).ok().flatten()?;
     let installed_from = release::read(&target).map(|record| record.asset);
-    let asset = own_launcher::in_release(&latest.assets, installed_from.as_deref())?;
+    let source_app = own_launcher::has_source_app(&repo_dir(&p.repo));
+    let asset = own_launcher::in_release(&latest.assets, installed_from.as_deref(), source_app)?;
     Some(OwnLauncher {
-        name: launcher_name(&asset.name),
+        name: release_launcher_name(&asset.name, p),
         ready: false,
     })
 }
@@ -1899,7 +1936,9 @@ fn open_own_launcher(job: &Arc<Mutex<Job>>, ctx: &Ctx, p: &Project) -> Result<()
         match release::latest(&repo) {
             Ok(Some(latest)) => {
                 let installed_from = release::read(&target).map(|record| record.asset);
-                let asset = own_launcher::in_release(&latest.assets, installed_from.as_deref());
+                let source_app = own_launcher::has_source_app(&repo_dir(&p.repo));
+                let asset =
+                    own_launcher::in_release(&latest.assets, installed_from.as_deref(), source_app);
                 // A launcher the project installed itself is used as it is; one fetched from
                 // an older release is fetched again.
                 let stale = own_launcher::fetched_tag(&target).is_some_and(|tag| tag != latest.tag);
@@ -4326,7 +4365,7 @@ fn install(
     let unbuildable = if p.is_source_archive() || downloaded.is_some() {
         None
     } else {
-        release::unbuildable(&dir)
+        release::unbuildable(&dir).or_else(|| launcher_only_in_release(p, &dir))
     };
     if let Some(why) = &unbuildable {
         job.lock()
@@ -11809,14 +11848,26 @@ fn follow_launcher_fps(job: &Arc<Mutex<Job>>, exe: &Path, pid: u32) {
     });
 }
 
+/// Whether `path` runs from the project's install folder or the folder of the program Play starts.
+/// Only then is the project's installed build the build that was measured; for any other program
+/// the session carries no build, so it is never shared as one.
+fn is_from_install(p: &Project, path: &Path) -> bool {
+    let folders = [
+        Some(target_dir(&p.repo)),
+        project_exe(p)
+            .ok()
+            .and_then(|exe| exe.parent().map(Path::to_path_buf)),
+    ];
+    folders
+        .into_iter()
+        .flatten()
+        .any(|dir| runs_from(path, &dir))
+}
+
 /// Tracks a program the player started: samples its memory about every 2 s until it ends or
 /// the player presses Stop (which ends the tracking, never the program). Nothing here starts,
 /// signals or changes the program. Its frame rate is measured from outside (present_fps.rs),
 /// not read from a build's own output, which only a Play sees.
-///
-/// Answers whether the program runs from the project's own install (or the folder of the
-/// program the launcher plays): only then is the project's installed build the build that was
-/// measured. For any other program the session carries no build, so it is never shared as one.
 fn attach(job: &Arc<Mutex<Job>>, ctx: &Ctx, p: &Project, pid: u32) -> Result<bool, String> {
     use std::time::{Duration, Instant};
     let program = crate::platform::running_programs()
@@ -11824,18 +11875,10 @@ fn attach(job: &Arc<Mutex<Job>>, ctx: &Ctx, p: &Project, pid: u32) -> Result<boo
         .find(|program| program.pid == pid)
         .ok_or_else(|| "That program is not running any more.".to_owned())?;
     let name = program.name;
-    let from_install = program.path.as_deref().is_some_and(|path| {
-        let folders = [
-            Some(target_dir(&p.repo)),
-            project_exe(p)
-                .ok()
-                .and_then(|exe| exe.parent().map(Path::to_path_buf)),
-        ];
-        folders
-            .into_iter()
-            .flatten()
-            .any(|dir| runs_from(path, &dir))
-    });
+    let from_install = program
+        .path
+        .as_deref()
+        .is_some_and(|path| is_from_install(p, path));
     // The exit code can be read once the program ends, if a handle is held while it runs.
     let exit_watch = crate::platform::ExitWatch::new(pid);
     {
