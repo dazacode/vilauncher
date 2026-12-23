@@ -3,6 +3,7 @@ import { create } from "zustand"
 import { useShallow } from "zustand/react/shallow"
 import { setLocale, useT } from "@/i18n"
 import { act as send, getBackend } from "./api"
+import { avatarBase } from "./avatar"
 import type { Action, BulkKind, PlayChoice, Project, Snapshot } from "./types"
 
 export type View = "library" | "mods" | "multiplayer" | "settings"
@@ -17,6 +18,7 @@ export type Dialog =
   | { kind: "trust"; repo: string }
   | { kind: "saves"; repo: string }
   | { kind: "presets"; repo: string; choice: PlayChoice }
+  | { kind: "download_launcher"; repo: string; name: string }
   | { kind: "track"; repo: string }
   | { kind: "notice" }
   | null
@@ -212,9 +214,9 @@ export function useAlias() {
   // Only the projects' order, and only in Screenshot mode: a new snapshot alone draws nothing again.
   const order = useStore((s) => (s.screenshot && s.snap ? allProjects(s.snap).map((p) => p.repo).join("\n") : null))
   return (p: Project) => {
-    if (order === null) return { name: p.name, repo: p.repo, owner: p.owner }
+    if (order === null) return { name: p.name, repo: p.repo, owner: p.owner, avatar: avatarBase(p) }
     const index = order.split("\n").indexOf(p.repo) + 1
     const n = String(index).padStart(2, "0")
-    return { name: t("common.exampleProject", { n }), repo: `example/project-${n}`, owner: null }
+    return { name: t("common.exampleProject", { n }), repo: `example/project-${n}`, owner: null, avatar: null }
   }
 }

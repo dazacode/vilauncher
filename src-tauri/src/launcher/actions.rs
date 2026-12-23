@@ -374,6 +374,11 @@ pub(crate) enum Action {
         repo: String,
         value: bool,
     },
+    /// Play starts the project's own launcher instead of starting the game directly.
+    SetProjectPlayOpensOwnLauncher {
+        repo: String,
+        value: bool,
+    },
     SetProjectArgs {
         repo: String,
         value: Option<String>,
@@ -1046,9 +1051,11 @@ impl App {
                 if self.job_running().0 {
                     return Err(msg_str!("Wait for the current job to finish.").into());
                 }
-                if !crate::platform::program_running(pid) {
-                    return Err(msg_str!("That program is not running any more.").into());
-                }
+                let program = crate::platform::running_programs()
+                    .into_iter()
+                    .find(|program| program.pid == pid)
+                    .ok_or_else(|| msg_str!("That program is not running any more.").to_owned())?;
+                self.remember_tracked_program(&p, &program);
                 self.start(&ctx, p, Kind::Attach(pid));
                 Value::Null
             }
@@ -1666,6 +1673,11 @@ impl App {
             }
             Action::SetProjectKeepGameSettings { repo, value } => {
                 self.launch_mut(&repo).keep_game_settings = value;
+                self.tidy_launch(&repo);
+                Value::Null
+            }
+            Action::SetProjectPlayOpensOwnLauncher { repo, value } => {
+                self.launch_mut(&repo).play_opens_own_launcher = value;
                 self.tidy_launch(&repo);
                 Value::Null
             }
@@ -2589,18 +2601,28 @@ impl App {
                 && launch.notes.is_empty()
                 && launch.addons.is_empty()
                 && !launch.keep_game_settings
+                && !launch.play_opens_own_launcher
                 && !launch.has_confirmed_preset()
         }) {
             self.saved.project_launch.remove(&key);
         }
     }
 
-    /// After the preset question: a standalone program starts; a game build asks for a save first.
+    /// After the preset question: if the project opens its own launcher on Play, start it (or ask
+    /// before downloading it). Otherwise a standalone program starts; a game build asks for a save first.
     fn continue_play(&mut self, p: &Project) -> Value {
-        let program_args = self
-            .saved
-            .project_launch
-            .get(&project_key(&p.repo))
+        let launch = self.saved.project_launch.get(&project_key(&p.repo));
+        if launch.is_some_and(|l| l.play_opens_own_launcher) {
+            if let Some(own) = self.state_of(&p.repo).and_then(|state| state.own_launcher) {
+                if own.ready {
+                    let ctx = self.ctx.clone();
+                    self.start(&ctx, p.clone(), Kind::OwnLauncher);
+                    return json!({ "next": "started" });
+                }
+                return json!({ "next": "download_launcher", "name": own.name });
+            }
+        }
+        let program_args = launch
             .and_then(|launch| launch.args.as_deref())
             .map(split_args)
             .unwrap_or_default();
