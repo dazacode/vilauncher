@@ -2,33 +2,44 @@
 //! processes, the system C compiler for building, and the AppImage's
 //! libraries kept away from the programs the launcher starts.
 
+use std::ffi::{OsStr, OsString};
 use std::path::Path;
 use std::process::{Command, Stdio};
 
-/// An AppImage puts its own libraries first in LD_LIBRARY_PATH. The programs the launcher
-/// starts (git, cargo, the compiler) then load those copies, which do not match the
-/// system's. The window's own libraries are already loaded, so the folders can go.
+/// AppImage library paths can break host tools. Its PYTHONHOME can also
+/// point Proton's system Python at a folder without the standard library.
 pub(super) fn keep_child_programs_out_of_the_appimage() {
     let Some(appdir) = std::env::var_os("APPDIR") else {
         return;
     };
-    let appdir = appdir.to_string_lossy().into_owned();
-    if let Some(path) = std::env::var_os("LD_LIBRARY_PATH") {
-        let cleaned = without_folder(&path.to_string_lossy(), &appdir);
-        if cleaned.is_empty() {
-            std::env::remove_var("LD_LIBRARY_PATH");
-        } else {
-            std::env::set_var("LD_LIBRARY_PATH", cleaned);
+    let appdir = Path::new(&appdir);
+    if !appdir.is_absolute() {
+        return;
+    }
+    for key in ["LD_LIBRARY_PATH", "PYTHONPATH", "PYTHONHOME"] {
+        if let Some(value) = std::env::var_os(key) {
+            match child_path(key, &value, appdir) {
+                Some(path) => std::env::set_var(key, path),
+                None => std::env::remove_var(key),
+            }
         }
     }
 }
 
-/// `path` (a ':'-separated list) without the entries inside `folder`.
-fn without_folder(path: &str, folder: &str) -> String {
-    path.split(':')
-        .filter(|entry| !entry.is_empty() && !entry.starts_with(folder))
-        .collect::<Vec<_>>()
-        .join(":")
+fn child_path(key: &str, value: &OsStr, appdir: &Path) -> Option<OsString> {
+    if !std::env::split_paths(value).any(|entry| entry.starts_with(appdir)) {
+        return Some(value.to_owned());
+    }
+    // PYTHONHOME is a prefix or a prefix:exec_prefix pair. Keeping half
+    // the pair would change the meaning of the remaining path.
+    if key == "PYTHONHOME" {
+        return None;
+    }
+    let kept = std::env::split_paths(value)
+        .filter(|entry| !entry.as_os_str().is_empty() && !entry.starts_with(appdir));
+    std::env::join_paths(kept)
+        .ok()
+        .filter(|path| !path.is_empty())
 }
 
 /// Every process id in `/proc` but this process's.
@@ -165,16 +176,40 @@ pub(super) fn avoid_blank_webview() {
 
 #[cfg(test)]
 mod tests {
-    use super::without_folder;
+    use super::{child_path, OsStr, OsString, Path};
+
+    fn cleaned(key: &str, path: &str) -> Option<OsString> {
+        child_path(key, OsStr::new(path), Path::new("/tmp/.mount_X"))
+    }
 
     #[test]
     fn appimage_folders_are_taken_out_and_the_rest_kept() {
         let path = "/tmp/.mount_X/usr/lib:/usr/local/lib::/tmp/.mount_X/usr/lib64:/opt/x";
         assert_eq!(
-            without_folder(path, "/tmp/.mount_X"),
-            "/usr/local/lib:/opt/x"
+            cleaned("LD_LIBRARY_PATH", path),
+            Some("/usr/local/lib:/opt/x".into())
         );
-        assert_eq!(without_folder("/tmp/.mount_X/usr/lib", "/tmp/.mount_X"), "");
+        assert_eq!(cleaned("LD_LIBRARY_PATH", "/tmp/.mount_X/usr/lib"), None);
+    }
+
+    #[test]
+    fn proton_can_find_the_system_python_library() {
+        assert_eq!(cleaned("PYTHONHOME", "/tmp/.mount_X/usr/"), None);
+        assert_eq!(cleaned("PYTHONHOME", "/usr:/tmp/.mount_X/usr"), None);
+        assert_eq!(
+            cleaned("PYTHONPATH", "/tmp/.mount_X/usr/share/pyshared/:"),
+            None
+        );
+    }
+
+    #[test]
+    fn user_python_paths_and_neighboring_directories_survive() {
+        let home = "/opt/python:/usr";
+        assert_eq!(cleaned("PYTHONHOME", home), Some(home.into()));
+        assert_eq!(
+            cleaned("PYTHONPATH", "/opt/a:/tmp/.mount_X:/tmp/.mount_X2/b"),
+            Some("/opt/a:/tmp/.mount_X2/b".into())
+        );
     }
 }
 
