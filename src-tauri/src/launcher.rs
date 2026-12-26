@@ -12024,13 +12024,21 @@ fn a_program_that_answers_in_time_gives_its_output() {
 
 #[test]
 fn a_program_that_never_answers_is_ended_instead_of_waited_for() {
+    // Give output_within the sleeper itself. Killing cmd or sh can leave
+    // its child holding the CI output pipes open for the full minute.
+    let (program, args): (&str, &[&str]) = if cfg!(windows) {
+        ("ping.exe", &["-n", "60", "127.0.0.1"])
+    } else {
+        ("sleep", &["60"])
+    };
+    let mut slow = Command::new(program);
+    slow.args(args);
+    let limit = std::time::Duration::from_millis(300);
     let started = std::time::Instant::now();
-    let answer = output_within(
-        shell("ping -n 60 127.0.0.1 > nul", "sleep 60"),
-        std::time::Duration::from_millis(300),
-    );
+    let answer = output_within(slow, limit);
+    let elapsed = started.elapsed();
     assert_eq!(answer, None);
-    assert!(started.elapsed() < std::time::Duration::from_secs(20));
+    assert!(elapsed >= limit && elapsed < std::time::Duration::from_secs(20));
 }
 
 #[test]
