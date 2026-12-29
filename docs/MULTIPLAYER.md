@@ -155,6 +155,7 @@ error line>" with Open log.
 | Kerosene multiplayer (Satanas1275) | lobby co-op addon | VIctory + Kerosene | listed, not installed (needs Kerosene and Wine-style setup) | relay, closed |
 | Sawgrass (grass-mp/sawgrass) | multiplayer, early | VIctory | its launcher; Telegram sign-in; closed client | closed |
 | altify-mp (Altify-Developing) | P2P co-op plugin | worldsmith trainer on larp | listed, not installed (needs worldsmith) | none (a player hosts) |
+| ROME VI (bardaexe/romevi-server, romevi.net) | multiplayer, preview | VODKA; LarpCity and larp-more-better by its authors' word, not fully tested in the game | listed, not installed (`romevi.dll` from https://portal.romevi.net/downloads goes in the build's mods folder and downloads the rest); account needed | its own servers, listed on its portal |
 
 Left out, and why:
 
@@ -312,6 +313,12 @@ the player allowed that item for the project. "unknown": not found in the source
 | LeonidaMP | voice | on (`voice_enabled = true`) | its settings menu | no | `mod/eagle-eye-settings.hpp:321` |
 | Sawgrass | name | asked at connect (client is a closed DLL) | - | own | `docs/architecture.md:126-128` |
 | Sawgrass | accounts, updates | planned (launcher with auto-update) | - | unknown | `docs/roadmap.md:28,130` |
+| ROME VI | name | made from the nickname of its account | the account's profile page | no | https://docs.romevi.net/players/joining |
+| ROME VI | account (18 or older) | needed for every server | - | no | https://docs.romevi.net/players |
+| ROME VI | gameplay telemetry on its servers (position, actions, shots, hits, damage, deaths; 90 days) | on; shown and accepted before the first join | none: without accepting, no server can be joined | no | https://docs.romevi.net/players/privacy |
+| ROME VI | Discord presence | on | its overlay's Settings, General, Privacy | own | https://docs.romevi.net/players/privacy |
+| ROME VI | self-update | on, signed versions from romevi.net | - | no | https://github.com/bardaexe/romevi-server |
+| ROME VI | voice | on, only on servers with voice; push to talk | - | no | https://docs.romevi.net/players/in-the-game |
 | 4PlayersCoop, Kerosene, altify-mp | everything | not read | - | - | unknown |
 
 ### Hosting is private by default

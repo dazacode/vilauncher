@@ -298,6 +298,35 @@
       "servers_page": null,
       "logs": [],
       "notes": ["needs-other-mod", "preview"]
+    },
+    {
+      "id": "bardaexe.rome-vi",
+      "auto": "guided",
+      "name": "ROME VI",
+      "team": "ROME VI",
+      "repo": "bardaexe/romevi-server",
+      "license": "GPL-3.0-or-later (romevi.dll), rest partly source-available",
+      "kind": "multiplayer",
+      "runtimes": ["vodka", "cnf-larp"],
+      "client": { "how": "listed" },
+      "client_files": ["romevi.dll"],
+      "server": null,
+      "checksums": null,
+      "servers_page": "https://portal.romevi.net/browse",
+      "logs": [
+        { "name": "client", "path": "{local}/ROME VI/mod/mod.log" },
+        { "name": "client", "path": "{local}/ROME VI/mod/data/framework.log" }
+      ],
+      "notes": ["preview", "account", "self-updates", "game-addresses"],
+      "privacy": [
+        {"what": "name", "default": "on"},
+        {"what": "account", "default": "on"},
+        {"what": "telemetry", "default": "on"},
+        {"what": "discord-presence", "default": "on", "own": true},
+        {"what": "self-update", "default": "on"},
+        {"what": "voice", "default": "on"},
+        {"what": "address", "default": "on"}
+      ]
     }
   ]
 }

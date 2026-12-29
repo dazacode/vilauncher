@@ -33,7 +33,7 @@
 - **出问题时会说明原因。** 游戏关闭后，启动器会读取客户端的日志，告诉你为什么没进去（版本不符、服务器已满、被封禁、密码、账号、超时、崩溃）以及该怎么做。
 - **搭建你自己的服务器。** VI-MP、FasterMP 和 AmericasM 的服务器，附端口、防火墙检查和服务器日志。默认私有：不出现在公开列表上，也不会打开路由器端口。
 - **默认保护隐私。** 你可以自选加入时的名称，或每次使用新的随机名称；绝不使用你的电脑名称或 Windows 用户名。在各客户端允许的范围内，通过它自己的设置关闭 Discord 和 Steam 状态、日志上传和崩溃报告，无法关闭的项目会列出来。“主播模式”会隐藏服务器地址、你的网络地址和你的文件夹。
-- **项目：** 可安装并加入 VI-MP、FasterMP、AmericasM、GotTwoApples、ReVIved-MP、Sawgrass、Menyoo DX12 Online 和 4PlayersCoop；LeonidaMP、Kerosene multiplayer 和 altify-mp 则列出并链接到它们自己的页面。
+- **项目：** 可安装并加入 VI-MP、FasterMP、AmericasM、GotTwoApples、ReVIved-MP、Sawgrass、Menyoo DX12 Online 和 4PlayersCoop；LeonidaMP、Kerosene multiplayer、altify-mp 和 ROME VI 则列出并链接到它们自己的页面。
 
 VILauncher 不托管任何内容。每个客户端和服务器都在你点击按钮时，从该团队自己的 GitHub 发布版下载，并用他们公布的校验和核对；每台服务器都由各自的团队运营。联机游玩会让服务器看到你的网络地址；是否联机由你决定。工作原理：[docs/MULTIPLAYER.md](docs/MULTIPLAYER.md)（英文）。
 

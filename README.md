@@ -31,7 +31,7 @@ The **Multiplayer** tab puts the community's GTA VI multiplayer and co-op projec
 - **It says what went wrong.** After the game closes, the launcher reads the client's logs and tells you why you didn't get in (wrong version, server full, banned, password, account, timed out, crashed) and what to do about it.
 - **Host your own server.** VI-MP, FasterMP and AmericasM servers, with their ports, a firewall check and the server log. Private by default: off the public lists, and no router port opened.
 - **Privacy on by default.** You join under a name you pick, or a new random one each time; never your PC's or Windows user name. Discord and Steam status, log uploads and crash reports are turned off through each client's own settings where it allows it, and what can't be turned off is listed. *Streamer mode* hides server addresses, your network address and your folders.
-- **Projects:** install and join VI-MP, FasterMP, AmericasM, GotTwoApples, ReVIved-MP, Sawgrass, Menyoo DX12 Online and 4PlayersCoop; LeonidaMP, Kerosene multiplayer and altify-mp are listed with their own pages.
+- **Projects:** install and join VI-MP, FasterMP, AmericasM, GotTwoApples, ReVIved-MP, Sawgrass, Menyoo DX12 Online and 4PlayersCoop; LeonidaMP, Kerosene multiplayer, altify-mp and ROME VI are listed with their own pages.
 
 VILauncher hosts none of it. Every client and server comes from its own team's GitHub release, on your press, checked against the checksums they publish, and each server is run by its own team. Playing online shows your network address to the server; whether you play online is your choice. How it works: [docs/MULTIPLAYER.md](docs/MULTIPLAYER.md).
 

@@ -103,6 +103,14 @@ const CATALOG: Entry[] = [
     id: "altify-developing.altify-mp", name: "altify-mp", team: "Altify-Developing", repo: "Altify-Developing/altify-mp", license: "GPL-3.0", kind: "coop", how: "listed",
     runtimes: ["cnf-larp"], notes: ["needs-other-mod", "preview"], servers_page: null, latest: null, server: null, logs: [],
   },
+  {
+    id: "bardaexe.rome-vi", name: "ROME VI", team: "ROME VI", repo: "bardaexe/romevi-server", license: "GPL-3.0-or-later (romevi.dll), rest partly source-available", kind: "multiplayer", how: "listed",
+    runtimes: ["vodka", "cnf-larp"], notes: ["preview", "account", "self-updates", "game-addresses"], servers_page: "https://portal.romevi.net/browse", latest: null, server: null,
+    logs: [
+      { name: "client", path: "%LOCALAPPDATA%\\ROME VI\\mod\\mod.log" },
+      { name: "client", path: "%LOCALAPPDATA%\\ROME VI\\mod\\data\\framework.log" },
+    ],
+  },
 ]
 
 /** What each client does with the player's data (the catalog's `privacy` blocks, worded as Rust words them). */
@@ -125,6 +133,15 @@ const PRIVACY: Record<string, Item[]> = {
     { what: "name", state: "set", line: "Your name: set by the launcher (REVIVED_NAME)" },
   ],
   "joeplenty.menyoo-dx12": [{ what: "relay", state: "on", line: "Players meet through its team's relay server, which sees your address" }],
+  "bardaexe.rome-vi": [
+    { what: "name", state: "on", line: "Your name: the client picks it, the launcher can't set it" },
+    { what: "account", state: "on", line: "Account: on (the launcher can't turn it off)" },
+    { what: "telemetry", state: "on", line: "Usage statistics: on (the launcher can't turn it off)" },
+    { what: "discord-presence", state: "own", line: "Discord status: set in the client's own window" },
+    { what: "self-update", state: "on", line: "Self-update: on (the launcher can't turn it off)" },
+    { what: "voice", state: "on", line: "Voice chat: on (the launcher can't turn it off)" },
+    { what: "address", state: "on", line: "Your network address: on (the launcher can't turn it off)" },
+  ],
 }
 
 /** A project's privacy items, with the player's Allow switches (`id|what`). */

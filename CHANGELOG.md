@@ -2,6 +2,11 @@
 
 The release notes for each tag are taken from the section for that version.
 
+## Unreleased
+
+### Added
+- **ROME VI on the Multiplayer tab:** listed with its own page, its public server list, its logs and what it does with your data. The launcher doesn't install it.
+
 ## 2.5.6
 
 VILauncher 2.5.6: projects can start their own launcher from Play, projects on Gitea and Forgejo sites show their pictures and get readable folders, Keystone 0.3.0 loads mods on larp and larp-more-better, and build failures on Linux name their real cause more often. Thanks to ash-development and timorjay for most of this release.
